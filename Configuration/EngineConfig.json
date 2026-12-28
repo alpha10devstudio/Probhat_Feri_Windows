@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "productName": "PROBHAT FERI",
+  "defaultActiveEngine": "english",
+  "exclusiveActiveEngine": true,
+  "safeSwitchBehavior": "commit_or_cancel_before_deactivate",
+  "engines": [
+    {
+      "id": "provat_feri",
+      "englishName": "PROBHAT FERI",
+      "displayName": "প্রভাতফেরী",
+      "encoding": "unicode_utf16",
+      "languageTag": "bn-BD",
+      "enabled": true,
+      "sourceStatus": "pending_phase_04_android_port"
+    },
+    {
+      "id": "bijoy_52",
+      "englishName": "BIJOY 52",
+      "displayName": "বিজয় ৫২",
+      "encoding": "bijoy_ansi_and_unicode",
+      "languageTag": "bn-BD",
+      "enabled": true,
+      "sourceStatus": "pending_phase_05_verified_spec"
+    },
+    {
+      "id": "english",
+      "englishName": "English",
+      "displayName": "English",
+      "encoding": "unicode_utf16",
+      "languageTag": "en-US",
+      "enabled": true,
+      "sourceStatus": "pending_phase_06"
+    }
+  ]
+}

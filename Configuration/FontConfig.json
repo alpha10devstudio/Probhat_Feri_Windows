@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "note": "Font preferences are independent per engine and apply to IME UI/preview configuration. Installing fonts does not globally override target application document fonts.",
+  "collections": {
+    "provat_feri": {
+      "defaultFont": "Noto Sans Bengali",
+      "selectedFont": "Noto Sans Bengali",
+      "recommendedFonts": [
+        "Noto Sans Bengali",
+        "Nikosh",
+        "Hind Siliguri"
+      ],
+      "licenseVerificationStatus": "pending_phase_08"
+    },
+    "bijoy_52": {
+      "defaultFont": "SutonnyMJ",
+      "selectedFont": "SutonnyMJ",
+      "recommendedFonts": [
+        "SutonnyMJ"
+      ],
+      "encodingNote": "Separate legacy Bijoy compatibility collection. Do not share with PROBHAT FERI.",
+      "licenseVerificationStatus": "pending_phase_08"
+    },
+    "english": {
+      "defaultFont": "Inter",
+      "selectedFont": "Inter",
+      "recommendedFonts": [
+        "Inter",
+        "Roboto"
+      ],
+      "licenseVerificationStatus": "pending_phase_08"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "allowUserCustomization": true,
+  "preventDuplicateRegistration": true,
+  "reportConflictsWithoutSilentOverride": true,
+  "altGrAware": true,
+  "defaults": {
+    "provat_feri": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "P",
+      "display": "Ctrl + Alt + P"
+    },
+    "bijoy_52": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "B",
+      "display": "Ctrl + Alt + B"
+    },
+    "english": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "E",
+      "display": "Ctrl + Alt + E"
+    }
+  },
+  "active": {
+    "provat_feri": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "P",
+      "display": "Ctrl + Alt + P"
+    },
+    "bijoy_52": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "B",
+      "display": "Ctrl + Alt + B"
+    },
+    "english": {
+      "modifiers": ["Ctrl", "Alt"],
+      "key": "E",
+      "display": "Ctrl + Alt + E"
+    }
+  }
+}

@@ -2,17 +2,17 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Pre-Phase 01 — ডকুমেন্টেশন, ওয়ার্কফ্লো ও প্রজেক্ট স্ট্রাকচার প্রস্তুতি**
+**Phase 01 — Project Foundation (Linux GCC-তে কোড ও ইন্টারফেস টেস্ট সম্পন্ন; Windows MSVC/CMake বিল্ড যাচাই বাকি)**
 
-প্রজেক্ট মালিকের নির্দেশ অনুযায়ী প্রয়োজনীয় ডকুমেন্টেশন, অনুমোদিত ফোল্ডার কাঠামো এবং GitHub Actions ওয়ার্কফ্লো আপডেট করা হয়েছে। এখনো Windows C++ অ্যাপ্লিকেশনের Phase 01 কোড লেখা শুরু হয়নি।
+অনুমোদিত ফোল্ডার কাঠামো, `CMakeLists.txt`, প্রাথমিক JSON কনফিগারেশন, `Shared/` C++20 ইন্টারফেসসমূহ এবং `FoundationInterfaceTests.cpp` তৈরি করা হয়েছে। তিনটি টাইপিং ইঞ্জিনের লজিক এখনো শুরু হয়নি (পরিকল্পনা অনুযায়ী পরবর্তী ফেজসমূহে তৈরি হবে)।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
 1. **Android APK বিল্ড ওয়ার্কফ্লো নিষ্ক্রিয় করা হয়েছে:** `.github/workflows/android-debug-apk.yml` মুছে না ফেলে `.github/workflows/android-debug-apk.yml.disabled` নামে সংরক্ষণ করা হয়েছে।
 2. **Android-এর পুরোনো সোর্স কোড সংরক্ষিত আছে:** `app/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/`, `gradlew`, `gradle.properties`, রিসোর্স, সাইনিং কনফিগারেশন ও টেস্টসমূহ সম্পূর্ণ অক্ষত আছে।
-3. **Windows Desktop Application এখন প্রধান উন্নয়ন লক্ষ্য:** C++20, CMake, MSVC এবং Windows TSF (Text Services Framework) ভিত্তিক Native Windows IME তৈরি করা হবে।
-4. **Windows Build-এর জন্য নতুন GitHub Actions ওয়ার্কফ্লো প্রস্তুত করা হয়েছে:** `.github/workflows/windows-build.yml` (`windows-latest`, MSVC, CMake, C++20, Windows SDK)। `CMakeLists.txt` প্রস্তুত না হওয়া পর্যন্ত এটি কোনো ভুয়া বিল্ড আউটপুট বা আর্টিফ্যাক্ট তৈরি করবে না।
-5. **চূড়ান্ত বিতরণযোগ্য আউটপুট:** প্রথম পর্যায়ে **`PROBHAT-FERI-Setup.exe`** (EXE Installer) এবং পরবর্তী পর্যায়ে **`PROBHAT-FERI.msi`** (MSI Installer)। ঐচ্ছিকভাবে **`PROBHAT-FERI-Portable.zip`** তৈরি করা হতে পারে। ডিবাগ PDB ফাইল সাধারণ ব্যবহারকারীর ইনস্টলারে দেওয়া হবে না।
+3. **Windows Desktop Application এখন প্রধান উন্নয়ন লক্ষ্য:** C++20, CMake, MSVC এবং Windows TSF (Text Services Framework) ভিত্তিক Native Windows IME তৈরি করা হচ্ছে।
+4. **Windows Build ওয়ার্কফ্লো প্রস্তুত:** `.github/workflows/windows-build.yml` (`windows-latest`, MSVC, CMake, C++20, Windows SDK)। এখন `CMakeLists.txt` প্রস্তুত হওয়ায় GitHub-এ পুশ করলে প্রকৃত CMake/MSVC কনফিগার, বিল্ড ও CTest রান হবে।
+5. **চূড়ান্ত বিতরণযোগ্য আউটপুট:** প্রথম পর্যায়ে **`PROBHAT-FERI-Setup.exe`** (EXE Installer) এবং পরবর্তী পর্যায়ে **`PROBHAT-FERI.msi`** (MSI Installer)। ঐচ্ছিকভাবে **`PROBHAT-FERI-Portable.zip`**। PDB ফাইল শুধু ডিবাগিংয়ের জন্য।
 
 ## ডেভেলপমেন্ট এনভায়রনমেন্ট পর্যবেক্ষণ
 
@@ -21,36 +21,34 @@
 | পরীক্ষা | ফলাফল |
 | --- | --- |
 | অপারেটিং সিস্টেম | Linux (`x86_64 GNU/Linux`, gVisor kernel) |
-| উপলব্ধ C++ কম্পাইলার | `/usr/bin/g++` (শুধু Linux নেটিভ) |
+| উপলব্ধ C++ কম্পাইলার | `g++ (Debian 12.2.0-14+deb12u1) 12.2.0` |
 | CMake | ইনস্টল করা নেই |
 | MSVC (`cl.exe`) / Windows SDK / TSF headers | অনুপলব্ধ |
 | MinGW ক্রস-কম্পাইলার | অনুপলব্ধ |
 | Android রেফারেন্স সোর্স | `app/src/main/java/com/alpha10/probhatferi/`-এ অক্ষত আছে |
 
-**বিল্ড সীমাবদ্ধতা:** এই Linux কনটেইনারে সরাসরি Windows MSVC/TSF বাইনারি বা ইনস্টলার কম্পাইল ও টেস্ট করা সম্ভব নয়। Windows বিল্ড ও যাচাইয়ের জন্য GitHub Actions (`windows-latest`) অথবা স্থানীয় Windows/MSVC পরিবেশ ব্যবহার করতে হবে।
-
 ## সম্পন্ন কাজসমূহ
 
-- `docs/` ফোল্ডার তৈরি ও ডকুমেন্টেশন সংরক্ষণ।
-- `docs/MASTER_PROMPT.md` সংরক্ষণ এবং বাংলায় আপডেট পরিশিষ্ট সংযোজন।
-- `docs/PROJECT_STRUCTURE.md`-এ অনুমোদিত `PROBHAT-FERI-WINDOWS/` ফোল্ডার কাঠামো সংরক্ষণ।
-- `docs/TECHNICAL_ARCHITECTURE.md` বাংলায় আপডেট।
-- `docs/PROJECT_STATUS.md` বাংলায় আপডেট।
-- Android APK বিল্ড ওয়ার্কফ্লো `.github/workflows/android-debug-apk.yml.disabled`-এ নিষ্ক্রিয় করা হয়েছে।
-- Windows বিল্ড ওয়ার্কফ্লো `.github/workflows/windows-build.yml` তৈরি করা হয়েছে।
-- ডেভেলপমেন্ট এনভায়রনমেন্ট ও বিদ্যমান Android রেফারেন্স ফাইলসমূহ পরীক্ষা করা হয়েছে।
+### Pre-Phase 01 (ডকুমেন্টেশন ও ওয়ার্কফ্লো)
+- `docs/MASTER_PROMPT.md`, `docs/PROJECT_STATUS.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md` সংরক্ষণ ও আপডেট।
+- Android APK বিল্ড ওয়ার্কফ্লো `.github/workflows/android-debug-apk.yml.disabled`-এ নিষ্ক্রিয়।
+- Windows বিল্ড ওয়ার্কফ্লো `.github/workflows/windows-build.yml` তৈরি।
 
-## বিদ্যমান Android রেফারেন্স ফাইলসমূহ
-
-অবস্থান: `app/src/main/java/com/alpha10/probhatferi/`
-
-- `layout/`: `ProbhatBanglaLayout.kt`, `EnglishLayout.kt`, `SymbolLayout.kt`, `EmojiCatalog.kt`, `JsonMiniParser.kt`
-- `typing/`: `UnicodeComposer.kt`, `WordSuggestionEngine.kt`, `InputConnectionHelper.kt`, `SmartSpaceDotDetector.kt`, `SmartEnterResolver.kt`, `SmartCalculatorEngine.kt`, `CodeContextDetector.kt`, `DictionaryRepository.kt`, `PersonalizedSuggestionRepository.kt`, `StreamingDictionaryParser.kt`, `VoiceSessionGuard.kt`
+### Phase 01 — Project Foundation
+- অনুমোদিত সম্পূর্ণ ফোল্ডার কাঠামো তৈরি (`.gitkeep` সহ যাতে Git-এ সব ফোল্ডার সংরক্ষিত থাকে):
+  - `MainController/`, `Engines/{ProvatFeri,Bijoy52,English}/`, `WindowsIME/`, `FontManager/{ProvatFeriFonts,Bijoy52Fonts,EnglishFonts}/`, `Settings/`, `Resources/`, `Installer/`, `Shared/`, `Configuration/`, `Tests/`
+- `CMakeLists.txt` তৈরি (CMake 3.20+, C++20, MSVC `/W4 /permissive- /utf-8 /EHsc`, Windows 10/11 টার্গেট `_WIN32_WINNT=0x0A00`, `UNICODE`/`_UNICODE`, CTest সমর্থন)।
+- `Shared/`-এ ৬টি OS-নিরপেক্ষ C++20 ইন্টারফেস হেডার তৈরি:
+  - `CommonTypes.h`, `InputEvent.h`, `OutputEvent.h`, `EngineInterface.h`, `FontInterface.h`, `EncodingInterface.h`
+- `Configuration/`-এ ৩টি প্রাথমিক কনফিগারেশন ফাইল তৈরি:
+  - `EngineConfig.json`, `FontConfig.json`, `HotkeyConfig.json`
+- `Tests/IntegrationTests/FoundationInterfaceTests.cpp` তৈরি।
+- `README.md` তৈরি।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
-- [ ] Phase 01 — Project Foundation (`CMakeLists.txt`, `Shared/`, ফোল্ডার কাঠামো)
-- [ ] Phase 02 — Main Controller (`Controller`, `EngineManager`, `StateManager`, `InputRouter`)
+- [ ] Phase 01 — MSVC/CMake প্রকৃত Windows বিল্ড যাচাই (GitHub Actions `windows-latest` বা Windows কম্পিউটারে)
+- [ ] Phase 02 — Main Controller (`Controller`, `EngineManager`, `StateManager`, `InputRouter`, `HotkeyManager`)
 - [ ] Phase 03 — Windows IME Foundation (TSF COM, `TextService`, `TextStore`, `EditSession`, `CompositionManager`, রেজিস্ট্রেশন)
 - [ ] Phase 04 — PROBHAT FERI Engine (Android সোর্স থেকে পোর্ট করা)
 - [ ] Phase 05 — BIJOY 52 Engine (যাচাইকৃত বিজয় ৫২ স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন)
@@ -62,28 +60,35 @@
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 01)
 
-- রিনেম/নিষ্ক্রিয়: `.github/workflows/android-debug-apk.yml` → `.github/workflows/android-debug-apk.yml.disabled`
-- তৈরি: `.github/workflows/windows-build.yml`
-- তৈরি: `docs/PROJECT_STRUCTURE.md`
-- আপডেট: `docs/MASTER_PROMPT.md`
+- তৈরি: `CMakeLists.txt`
+- তৈরি: `README.md`
+- তৈরি: `Shared/CommonTypes.h`
+- তৈরি: `Shared/InputEvent.h`
+- তৈরি: `Shared/OutputEvent.h`
+- তৈরি: `Shared/EngineInterface.h`
+- তৈরি: `Shared/FontInterface.h`
+- তৈরি: `Shared/EncodingInterface.h`
+- তৈরি: `Configuration/EngineConfig.json`
+- তৈরি: `Configuration/FontConfig.json`
+- তৈরি: `Configuration/HotkeyConfig.json`
+- তৈরি: `Tests/IntegrationTests/FoundationInterfaceTests.cpp`
+- তৈরি: অনুমোদিত ফোল্ডার কাঠামোর জন্য খালি ডিরেক্টরি ও `.gitkeep` ফাইলসমূহ
 - আপডেট: `docs/PROJECT_STATUS.md`
-- আপডেট: `docs/TECHNICAL_ARCHITECTURE.md`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Windows C++ / CMake / MSVC বিল্ড:** এখনো শুরু হয়নি (Phase 01-এর `CMakeLists.txt` ও সোর্স ফাইল তৈরি হয়নি; এই Linux কনটেইনারে MSVC নেই)।
-- **GitHub Actions `windows-build.yml`:** ফাইলটি প্রস্তুত করা হয়েছে, কিন্তু এখনো GitHub-এ চালিয়ে পরীক্ষা করা হয়নি।
-- **ওয়েব কম্প্যানিয়ন অ্যাপ:** আগের ধাপে `tsc --noEmit` ও `vite build` সফল হয়েছিল; এই ধাপে ওয়েব সোর্স পরিবর্তন করা হয়নি।
+- **Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):** `FoundationInterfaceTests.cpp` সফলভাবে কম্পাইল হয়েছে (কোনো warning/error নেই) এবং টেস্ট পাস করেছে (`FoundationInterfaceTests passed (0 failures).`)।
+- **JSON কনফিগ যাচাই (`python3 json.load`):** তিনটি কনফিগ ফাইলই বৈধ (`JSON_CONFIGS_VALID`)।
+- **Windows CMake / MSVC বিল্ড:** এই Linux কনটেইনারে CMake ও MSVC না থাকায় এখনো রান করে পরীক্ষা করা হয়নি। GitHub Actions (`windows-build.yml`) অথবা Windows কম্পিউটারে যাচাই করতে হবে।
 
-## জ্ঞাত সীমাবদ্ধতা ও অসম্পূর্ণ অংশ
+## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. `CMakeLists.txt` ও Phase 01-এর C++ ফাইল তৈরি না হওয়ায় Windows EXE/DLL বা ইনস্টলার এখনো বিল্ড হয়নি।
-2. এই কনটেইনারে Windows SDK/MSVC না থাকায় নেটিভ Windows TSF বিল্ড ও টেস্ট শুধু `windows-latest` রানার বা Windows কম্পিউটারে করা যাবে।
-3. Phase 05-এর আগে যাচাইকৃত Bijoy 52 লেআউট স্পেসিফিকেশন ও অনুমোদিত এনকোডিং রেফারেন্স প্রয়োজন।
-4. Phase 08-এর আগে প্রতিটি ফন্টের (Noto Sans Bengali, Nikosh, Hind Siliguri, SutonnyMJ, Inter, Roboto) পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
+1. এই কনটেইনারে CMake, MSVC (`cl.exe`), এবং Windows SDK নেই — তাই `CMakeLists.txt` ও Windows-specific ফ্ল্যাগগুলো প্রকৃত Windows/MSVC পরিবেশে প্রথমবার যাচাই করতে হবে।
+2. Phase 05-এর আগে যাচাইকৃত Bijoy 52 লেআউট স্পেসিফিকেশন ও অনুমোদিত এনকোডিং রেফারেন্স প্রয়োজন।
+3. Phase 08-এর আগে ফন্টগুলোর (Noto Sans Bengali, Nikosh, Hind Siliguri, SutonnyMJ, Inter, Roboto) পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
 
 ## পরবর্তী কাজের ধাপ
 
-প্রজেক্ট মালিকের বাকি রেফারেন্স বা নির্দেশনা গ্রহণ করে সংরক্ষণ করা। অনুমোদন পেলে **Phase 01 — Project Foundation** (`CMakeLists.txt`, `Shared/` ইন্টারফেস ও মূল ফোল্ডার কাঠামো) শুরু করা হবে।
+প্রজেক্ট মালিকের অনুমোদন পেলে **Phase 02 — Main Controller** (`MainController/Controller`, `EngineManager`, `StateManager`, `InputRouter`, `HotkeyManager`) বাস্তবায়ন ও ইউনিট টেস্ট শুরু করা হবে।
