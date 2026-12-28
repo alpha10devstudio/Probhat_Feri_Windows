@@ -159,8 +159,22 @@ target_link_libraries(probhat_feri_engine_bijoy PUBLIC
 )
 
 # ---------------------------------------------------------------------------
+# Phase 06: ENGLISH Standard QWERTY Engine (Engine 03)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_engine_english STATIC
+    Engines/English/EnglishConfig.cpp
+    Engines/English/EnglishEngine.cpp
+)
+target_include_directories(probhat_feri_engine_english PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Engines/English"
+)
+target_link_libraries(probhat_feri_engine_english PUBLIC
+    probhat_feri_shared
+)
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 06: Engines/English/
+#   Phase 07: Engine Switching & TSF Integration
 #   Phase 08: FontManager/
 #   Phase 09: Settings/
 #   Phase 10: Desktop UI
@@ -234,5 +248,20 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME Bijoy52EngineTests
         COMMAND bijoy52_engine_tests
+    )
+
+    add_executable(english_engine_tests
+        Tests/EnglishTests/EnglishEngineTests.cpp
+    )
+    target_link_libraries(english_engine_tests PRIVATE
+        probhat_feri_engine_english
+        probhat_feri_engine_bijoy
+        probhat_feri_engine_provat
+        probhat_feri_main_controller
+    )
+
+    add_test(
+        NAME EnglishEngineTests
+        COMMAND english_engine_tests
     )
 endif()
