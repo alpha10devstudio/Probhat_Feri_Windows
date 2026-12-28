@@ -1,0 +1,207 @@
+name: Windows Build (PROBHAT FERI WINDOWS)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'CMakeLists.txt'
+      - 'MainController/**'
+      - 'Engines/**'
+      - 'WindowsIME/**'
+      - 'FontManager/**'
+      - 'Settings/**'
+      - 'Shared/**'
+      - 'Configuration/**'
+      - 'Resources/**'
+      - 'Installer/**'
+      - 'Tests/**'
+      - '.github/workflows/windows-build.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'CMakeLists.txt'
+      - 'MainController/**'
+      - 'Engines/**'
+      - 'WindowsIME/**'
+      - 'FontManager/**'
+      - 'Settings/**'
+      - 'Shared/**'
+      - 'Configuration/**'
+      - 'Resources/**'
+      - 'Installer/**'
+      - 'Tests/**'
+      - '.github/workflows/windows-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_TYPE: Release
+  BUILD_DIR: build
+  CMAKE_GENERATOR: Visual Studio 17 2022
+  TARGET_ARCH: x64
+
+jobs:
+  build-windows:
+    name: Build PROBHAT FERI WINDOWS (MSVC / CMake / C++20)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Windows CMake project readiness
+        id: readiness
+        shell: pwsh
+        run: |
+          if (Test-Path "CMakeLists.txt") {
+            Write-Host "CMakeLists.txt found. Proceeding with Windows C++20 / MSVC build."
+            "ready=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            Write-Warning "CMakeLists.txt not found yet (Phase 01 — Project Foundation is not implemented yet)."
+            Write-Warning "No fake or placeholder build artifacts will be generated."
+            "ready=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Set up MSVC environment (x64)
+        if: steps.readiness.outputs.ready == 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Display toolchain & Windows SDK versions
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          cmake --version
+          cl 2>&1 | Select-Object -First 3
+          if (Test-Path "$env:WindowsSdkDir\Include") {
+            Write-Host "Windows SDK Dir: $env:WindowsSdkDir"
+            Get-ChildItem "$env:WindowsSdkDir\Include" -Directory | Select-Object -ExpandProperty Name
+          }
+
+      - name: Configure CMake (C++20 / MSVC / Windows SDK)
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          cmake -S . -B "${{ env.BUILD_DIR }}" `
+            -G "${{ env.CMAKE_GENERATOR }}" `
+            -A "${{ env.TARGET_ARCH }}" `
+            -DCMAKE_CXX_STANDARD=20 `
+            -DCMAKE_CXX_STANDARD_REQUIRED=ON `
+            -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+
+      - name: Build project
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --parallel
+
+      - name: Run unit tests (CTest)
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          if (Test-Path "${{ env.BUILD_DIR }}/CTestTestfile.cmake") {
+            ctest --test-dir "${{ env.BUILD_DIR }}" -C "${{ env.BUILD_TYPE }}" --output-on-failure
+          } else {
+            Write-Host "No CTest targets configured yet."
+          }
+
+      - name: Detect real build outputs
+        id: outputs
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $stage = "${{ runner.temp }}/probhat-feri-stage"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          $binFound = $false
+          $exeFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.exe" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" -and $_.Name -ne "PROBHAT-FERI-Setup.exe" }
+          $dllFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.dll" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" }
+
+          if ($exeFiles -or $dllFiles) {
+            $binDir = Join-Path $stage "bin"
+            New-Item -ItemType Directory -Path $binDir -Force | Out-Null
+            foreach ($f in $exeFiles) { Copy-Item $f.FullName -Destination $binDir -Force }
+            foreach ($f in $dllFiles) { Copy-Item $f.FullName -Destination $binDir -Force }
+            if (Test-Path "Configuration") { Copy-Item "Configuration" -Destination (Join-Path $stage "Configuration") -Recurse -Force }
+            if (Test-Path "Resources") { Copy-Item "Resources" -Destination (Join-Path $stage "Resources") -Recurse -Force }
+            $binFound = $true
+          }
+
+          $setupExe = Get-ChildItem -Path "${{ env.BUILD_DIR }}", "Installer" -Recurse -Filter "PROBHAT-FERI-Setup.exe" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          $msiPkg = Get-ChildItem -Path "${{ env.BUILD_DIR }}", "Installer" -Recurse -Filter "PROBHAT-FERI.msi" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          $portableZip = Get-ChildItem -Path "${{ env.BUILD_DIR }}", "Installer" -Recurse -Filter "PROBHAT-FERI-Portable.zip" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          $pdbFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.pdb" -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch "CMakeFiles" }
+
+          "has_binaries=$($binFound.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "has_setup=$([bool]$setupExe | ForEach-Object { $_.ToString().ToLower() })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "setup_path=$(if ($setupExe) { $setupExe.FullName } else { '' })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "has_msi=$([bool]$msiPkg | ForEach-Object { $_.ToString().ToLower() })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "msi_path=$(if ($msiPkg) { $msiPkg.FullName } else { '' })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "has_portable=$([bool]$portableZip | ForEach-Object { $_.ToString().ToLower() })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "portable_path=$(if ($portableZip) { $portableZip.FullName } else { '' })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "has_pdbs=$([bool]$pdbFiles | ForEach-Object { $_.ToString().ToLower() })" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload Windows Binaries & Config Artifact
+        if: steps.readiness.outputs.ready == 'true' && steps.outputs.outputs.has_binaries == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probhat-feri-windows-binaries
+          path: ${{ runner.temp }}/probhat-feri-stage
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload EXE Installer Artifact (PROBHAT-FERI-Setup.exe)
+        if: steps.readiness.outputs.ready == 'true' && steps.outputs.outputs.has_setup == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probhat-feri-setup-exe
+          path: ${{ steps.outputs.outputs.setup_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload MSI Installer Artifact (PROBHAT-FERI.msi)
+        if: steps.readiness.outputs.ready == 'true' && steps.outputs.outputs.has_msi == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probhat-feri-msi
+          path: ${{ steps.outputs.outputs.msi_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Portable ZIP Artifact (optional)
+        if: steps.readiness.outputs.ready == 'true' && steps.outputs.outputs.has_portable == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probhat-feri-portable-zip
+          path: ${{ steps.outputs.outputs.portable_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Debug Symbols (PDB - developers only)
+        if: steps.readiness.outputs.ready == 'true' && steps.outputs.outputs.has_pdbs == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probhat-feri-windows-pdb
+          path: ${{ env.BUILD_DIR }}/**/*.pdb
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write Build Summary
+        if: always()
+        shell: pwsh
+        run: |
+          if ("${{ steps.readiness.outputs.ready }}" -ne "true") {
+            "### PROBHAT FERI WINDOWS Build — Pending Phase 01" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "CMakeLists.txt has not been created yet. No build or artifacts were generated." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          } else {
+            "### PROBHAT FERI WINDOWS Build Summary" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- Binaries (EXE/DLL): ${{ steps.outputs.outputs.has_binaries }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- EXE Installer (PROBHAT-FERI-Setup.exe): ${{ steps.outputs.outputs.has_setup }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- MSI Installer (PROBHAT-FERI.msi): ${{ steps.outputs.outputs.has_msi }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- Portable ZIP (optional): ${{ steps.outputs.outputs.has_portable }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "- PDB Symbols (debug only): ${{ steps.outputs.outputs.has_pdbs }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
