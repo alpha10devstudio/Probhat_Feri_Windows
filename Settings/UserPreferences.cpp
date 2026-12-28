@@ -801,6 +801,14 @@ Status UserPreferences::LoadFromFile(const std::string& filePath,
             StatusCode::NotFound, "Settings file does not exist.");
     }
 
+    constexpr std::uintmax_t kMaxPreferencesFileBytes = 1024u * 1024u;  // 1 MiB
+    const std::uintmax_t fileSize = std::filesystem::file_size(targetPath, ec);
+    if (ec || fileSize > kMaxPreferencesFileBytes) {
+        return Status::MakeError(
+            StatusCode::InvalidArgument,
+            "Settings file is unreadable or exceeds the 1 MiB size limit.");
+    }
+
     std::ifstream in(targetPath, std::ios::in | std::ios::binary);
     if (!in.is_open()) {
         return Status::MakeError(

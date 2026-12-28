@@ -80,10 +80,18 @@ Status TSFIntegration::Initialize(EngineId initialEngine, bool registerDefaultEn
         }
     }
 
-    return controller_.Initialize(initialEngine, true);
+    const Status initStatus = controller_.Initialize(initialEngine, true);
+    if (initStatus.IsOk()) {
+        cachedEnglishEngine_ = dynamic_cast<const english::EnglishEngine*>(
+            controller_.GetEngineManager().FindEngine(EngineId::English));
+    } else {
+        cachedEnglishEngine_ = nullptr;
+    }
+    return initStatus;
 }
 
 void TSFIntegration::Shutdown() {
+    cachedEnglishEngine_ = nullptr;
 #ifdef _WIN32
     compositionManager_.ReleaseLocal();
 #endif
@@ -113,14 +121,9 @@ bool TSFIntegration::ShouldEatKey(const InputEvent& input) const noexcept {
     }
 
     // When English is active in native pass-through mode, let Windows handle keys verbatim.
-    if (activeId == EngineId::English) {
-        if (const IEngine* engine = controller_.GetEngineManager().FindEngine(EngineId::English);
-            engine != nullptr) {
-            const auto* englishEngine = dynamic_cast<const english::EnglishEngine*>(engine);
-            if (englishEngine != nullptr && englishEngine->GetConfig().passThroughMode) {
-                return false;
-            }
-        }
+    if (activeId == EngineId::English && cachedEnglishEngine_ != nullptr &&
+        cachedEnglishEngine_->GetConfig().passThroughMode) {
+        return false;
     }
 
     return input.IsKeyDown();

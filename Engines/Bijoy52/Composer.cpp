@@ -317,6 +317,11 @@ std::size_t Composer::BackspaceDeleteLength(std::u16string_view text) const noex
             return lastCount + prevCount;
         }
 
+        // Cursor right after "র + ZWJ + ্" -> remove "ZWJ + ্" (2 units) leaving "র".
+        if (lastCp == hasantaCp && prevCp == zwjCp) {
+            return lastCount + prevCount;
+        }
+
         // Orphan ZWJ after Bengali character
         if (lastCp == zwjCp && IsBengaliCodePoint(prevCp)) {
             return lastCount + prevCount;

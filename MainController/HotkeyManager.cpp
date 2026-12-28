@@ -40,8 +40,16 @@ Status HotkeyManager::RegisterDefaultBindings() {
 }
 
 Status HotkeyManager::ResetToDefaultBindings() {
+    const std::vector<HotkeyBinding> previous = GetAllBindings();
     Clear();
-    return RegisterDefaultBindings();
+    const Status status = RegisterDefaultBindings();
+    if (!status.IsOk()) {
+        Clear();
+        for (const auto& binding : previous) {
+            (void)RegisterBinding(binding);
+        }
+    }
+    return status;
 }
 
 Status HotkeyManager::RegisterBinding(const HotkeyBinding& binding) {

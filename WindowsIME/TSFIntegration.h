@@ -13,6 +13,10 @@
 #include <msctf.h>
 #endif
 
+namespace probhat_feri::english {
+class EnglishEngine;
+}  // namespace probhat_feri::english
+
 namespace probhat_feri::ime {
 
 // OS-independent snapshot of a Windows key event, testable without Win32 hooks.
@@ -102,6 +106,7 @@ public:
 
 private:
     Controller controller_;
+    const english::EnglishEngine* cachedEnglishEngine_ = nullptr;
 #ifdef _WIN32
     CompositionManager compositionManager_;
 #endif

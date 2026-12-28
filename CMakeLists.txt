@@ -401,4 +401,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
         NAME UiViewModelTests
         COMMAND ui_viewmodel_tests
     )
+
+    add_executable(end_to_end_benchmark_tests
+        Tests/IntegrationTests/EndToEndBenchmarkTests.cpp
+    )
+    target_link_libraries(end_to_end_benchmark_tests PRIVATE
+        probhat_feri_ime_core
+        probhat_feri_ui_core
+    )
+
+    add_test(
+        NAME EndToEndBenchmarkTests
+        COMMAND end_to_end_benchmark_tests
+    )
 endif()
