@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/splashRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_splash_dawn">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="24dp">
+
+        <com.alpha10.probhatferi.ui.SunriseCanvasView
+            android:id="@+id/sunriseView"
+            android:layout_width="290dp"
+            android:layout_height="204dp" />
+
+        <TextView
+            android:id="@+id/tvSplashAppName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/nb_bold_splash"
+            android:gravity="center"
+            android:includeFontPadding="true"
+            android:paddingVertical="4dp"
+            android:text="@string/splash_app_name_bn"
+            android:textColor="#0F172A"
+            android:textSize="36sp" />
+
+        <com.alpha10.probhatferi.ui.DawnProgressView
+            android:id="@+id/pbSplashInit"
+            android:layout_width="244dp"
+            android:layout_height="24dp"
+            android:layout_marginTop="28dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/splashBottomBranding"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="28dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/splash_powered_by"
+            android:textColor="@color/app_text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:letterSpacing="0.03"
+            android:text="@string/splash_studio_name"
+            android:textColor="@color/app_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</FrameLayout>
