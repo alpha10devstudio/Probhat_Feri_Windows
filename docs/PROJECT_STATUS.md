@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 09 — Settings System (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
+**Phase 10 — User Interface (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
 
-Phase 01–08 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 09-এ সাধারণ, লেআউট, ফন্ট ও হটকি সেটিংস এবং জিরো-ডিপেন্ডেন্সি অ্যাটমিক JSON পার্সিস্টেন্স সিস্টেম (`Settings/`) যুক্ত করা হয়েছে।
+Phase 01–09 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 10-এ দ্বিভাষিক (`bn-BD`/`en-US`) পোর্টেবল `AppViewModel` এবং নেটিভ Win32 ডেস্কটপ সেটিংস ও সিস্টেম ট্রে অ্যাপ (`ProbhatFeri.exe`) যুক্ত করা হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -52,14 +52,15 @@ Phase 01–08 প্রজেক্ট মালিকের মাধ্যম�
 - `FontManager/{FontScanner,FontFallback,FontSelector,FontInstaller,FontUninstaller,FontController}.{h,cpp}`, `Installer/FontLicense/FONT_LICENSES.md`, `Tests/FontTests/FontManagerTests.cpp`, এবং আপডেটকৃত `Configuration/FontConfig.json`।
 - Windows GitHub Actions-এ `probhat_feri_font_manager` ও ৮টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 09 — Settings System (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
-- `Settings/GeneralSettings.{h,cpp}` — UI ভাষা (`bn-BD`/`en-US`), স্টার্টআপ, স্ট্যাটাস ইন্ডিকেটর, প্রিভিউ বার, সাউন্ড ও ফোকাস-লস/ইঞ্জিন-সুইচ কমিট আচরণ।
-- `Settings/LayoutSettings.{h,cpp}` — তিনটি ইঞ্জিনের স্বাধীন এনাবল টগল (অন্তত একটি চালু থাকা বাধ্যতামূলক), ডিফল্ট অ্যাক্টিভ ইঞ্জিন (`English`), `PROBHAT FERI` সংখ্যা সেটিং, `BIJOY 52` আউটপুট মোড (`Unicode`/`ClassicAnsi`), ও `ENGLISH` পাস-থ্রু মোড।
-- `Settings/FontSettings.{h,cpp}` — তিনটি ইঞ্জিনের আলাদা ফন্ট পছন্দ ও `FontController` সিঙ্ক (`ApplyToFontManager`/`CaptureFromFontManager`)।
-- `Settings/HotkeySettings.{h,cpp}` — ডিফল্ট শর্টকাট (`Ctrl+Alt+P/B/E`), মডিফায়ার-হীন/ডুপ্লিকেট শর্টকাট প্রতিরোধ, AltGr সচেতনতা, এবং `HotkeyManager`-এ রোলব্যাক-নিরাপদ সিঙ্ক।
-- `Settings/UserPreferences.{h,cpp}` — ভার্সনযুক্ত (`schemaVersion = 1`) স্ট্রিক্ট জিরো-ডিপেন্ডেন্সি UTF-8 JSON পার্সার/সিরিয়ালাইজার, অ্যাটমিক সেভ (`<path>.tmp` → `MoveFileExW`/`rename`), করাপ্ট ফাইল সুরক্ষা, এবং `%APPDATA%\ProbhatFeri\user_preferences.json` (`SHGetKnownFolderPath`) ডিফল্ট পাথ।
-- `Settings/SettingsController.{h,cpp}` — সব সেকশন সমন্বয়, `dirty` ট্র্যাকিং, সেকশনভিত্তিক ও পূর্ণ রিসেট, ভ্যালিডেশন, লোড/সেভ ও রানটাইম সিঙ্ক।
-- `Tests/IntegrationTests/SettingsTests.cpp` এবং `CMakeLists.txt`-এ `probhat_feri_settings` ও `settings_tests` যুক্ত।
+### Phase 09 — Settings System (সম্পন্ন ও যাচাইকৃত)
+- `Settings/{GeneralSettings,LayoutSettings,FontSettings,HotkeySettings,UserPreferences,SettingsController}.{h,cpp}` এবং `Tests/IntegrationTests/SettingsTests.cpp`।
+- Windows GitHub Actions-এ `probhat_feri_settings` ও ৯টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 10 — User Interface (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
+- `Resources/Languages/UiStrings.{h,cpp}` — সম্পূর্ণ দ্বিভাষিক (`bn-BD` বাংলা ও `en-US` English) স্ট্রিং ক্যাটালগ।
+- `Resources/UI/AppViewModel.{h,cpp}` — OS-স্বাধীন প্রেজেন্টেশন স্তর (ইঞ্জিন লজিক ও TSF থেকে আলাদা): সক্রিয় লেআউট প্রদর্শন/পরিবর্তন, স্বাধীন ফন্ট প্রিভিউ ও লাইসেন্স নোটিশ, সাধারণ/লেআউট সেটিংস, কনফ্লিক্ট-সচেতন শর্টকাট আপডেট, রিসেট, সেভ/লোড এবং অ্যাপ তথ্য।
+- `Resources/UI/DesktopWindow.{h,cpp}` ও `Resources/UI/Main.cpp` — নেটিভ Win32 Unicode ডেস্কটপ সেটিংস উইন্ডো (`ProbhatFeri.exe`): DPI-স্কেলড ফন্ট, বাম সাইডবার ন্যাভিগেশন (লেআউট, ফন্ট, সাধারণ, শর্টকাট, সম্পর্কে), লাইভ বাংলা/ইংরেজি ফন্ট প্রিভিউ, Common Controls v6 ভিজ্যুয়াল স্টাইল, সিঙ্গেল-ইনস্ট্যান্স মিউটেক্স, ও সিস্টেম ট্রে (`Shell_NotifyIconW`) দ্রুত লেআউট সুইচ মেনু।
+- `Tests/IntegrationTests/UiViewModelTests.cpp` এবং `CMakeLists.txt`-এ `probhat_feri_ui_core`, `probhat_feri_app` (`ProbhatFeri.exe`) ও `ui_viewmodel_tests` যুক্ত।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
@@ -71,22 +72,22 @@ Phase 01–08 প্রজেক্ট মালিকের মাধ্যম�
 - [x] Phase 06 — ENGLISH Engine
 - [x] Phase 07 — Engine Switching ও Hotkeys
 - [x] Phase 08 — Font Management
-- [ ] Phase 09 — Settings System (GitHub Actions-এ MSVC/`probhat_feri_settings` ও ৯টি CTest যাচাই বাকি)
-- [ ] Phase 10 — User Interface
+- [x] Phase 09 — Settings System
+- [ ] Phase 10 — User Interface (GitHub Actions-এ MSVC/`ProbhatFeri.exe` ও ১০টি CTest যাচাই বাকি)
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 09)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 10)
 
-- তৈরি: `Settings/GeneralSettings.{h,cpp}`, `Settings/LayoutSettings.{h,cpp}`, `Settings/FontSettings.{h,cpp}`
-- তৈরি: `Settings/HotkeySettings.{h,cpp}`, `Settings/UserPreferences.{h,cpp}`, `Settings/SettingsController.{h,cpp}`
-- তৈরি: `Tests/IntegrationTests/SettingsTests.cpp` (`Settings/.gitkeep` অপসারিত)
+- তৈরি: `Resources/Languages/UiStrings.{h,cpp}` (`Resources/Languages/.gitkeep` অপসারিত)
+- তৈরি: `Resources/UI/AppViewModel.{h,cpp}`, `Resources/UI/DesktopWindow.{h,cpp}`, `Resources/UI/Main.cpp` (`Resources/UI/.gitkeep` অপসারিত)
+- তৈরি: `Tests/IntegrationTests/UiViewModelTests.cpp`
 - আপডেট: `CMakeLists.txt`, `docs/PROJECT_STATUS.md`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01–08 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
-- **Phase 09 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
+- **Phase 01–09 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
+- **Phase 10 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
   - `FoundationInterfaceTests`: পাস (`0 failures`)
   - `MainControllerTests`: পাস (`0 failures`)
   - `WindowsImeCoreTests`: পাস (`0 failures`)
@@ -96,15 +97,16 @@ Phase 01–08 প্রজেক্ট মালিকের মাধ্যম�
   - `EngineSwitchingTests`: পাস (`0 failures`)
   - `FontManagerTests`: পাস (`0 failures`)
   - `SettingsTests`: পাস (`0 failures`)
-- **Phase 09 Windows GitHub Actions (`probhat_feri_settings` + ৯টি `CTest`):** যাচাই বাকি।
+  - `UiViewModelTests`: পাস (`0 failures`)
+- **Phase 10 Windows GitHub Actions (`ProbhatFeri.exe` + `ProbhatFeriIme.dll` + ১০টি `CTest`):** যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. এই কনটেইনারে Windows SDK ও MSVC নেই — `UserPreferences.cpp`-এর Windows অংশ (`SHGetKnownFolderPath`, `CoTaskMemFree`, `MoveFileExW`) GitHub Actions (`windows-latest`) রানারে যাচাই করতে হবে।
+1. এই কনটেইনারে Windows SDK ও MSVC নেই — `DesktopWindow.cpp` ও `Main.cpp`-এর Win32 GUI/Tray অংশ (`CreateWindowExW`, `GetDpiForWindow`, `Shell_NotifyIconW`, `InitCommonControlsEx`) GitHub Actions (`windows-latest`) রানারে যাচাই করতে হবে।
 2. রিপোজিটরিতে এখনো কোনো `.ttf`/`.otf`/`.ttc` ফন্ট বাইনারি যুক্ত করা হয়নি; `SutonnyMJ` অনুমতি ছাড়া বান্ডেল করা যাবে না এবং `Nikosh`-এর পুনর্বিতরণ লাইসেন্স যাচাই বাকি।
 3. সংযুক্ত PDF-এ **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই; `ClassicAnsi` মোড ব্যবহারের জন্য যাচাইকৃত টেবিল (`LoadMappingTable`) ঐচ্ছিকভাবে পরে সরবরাহ করতে হবে।
 4. Windows-এ IME কেবল টেক্সট ইনপুট ও নিজের UI প্রিভিউ ফন্ট নিয়ন্ত্রণ করে; অন্য অ্যাপের (Notepad/Word/Browser) ডকুমেন্ট ফন্ট জোর করে পরিবর্তন করে না।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 09 (`probhat_feri_settings` এবং ৯টি CTest স্যুট) সফল হলে **Phase 10 — User Interface** শুরু করা হবে।
+GitHub Actions-এ Phase 10 (`ProbhatFeri.exe`, `ProbhatFeriIme.dll`, এবং ১০টি CTest স্যুট) সফল হলে **Phase 11 — Testing ও Optimization** শুরু করা হবে।

@@ -230,8 +230,43 @@ if(WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
+# Phase 10: User Interface
+#   - probhat_feri_ui_core: portable bilingual ViewModel & strings
+#   - probhat_feri_app: native Win32 settings & tray EXE (ProbhatFeri.exe)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_ui_core STATIC
+    Resources/Languages/UiStrings.cpp
+    Resources/UI/AppViewModel.cpp
+)
+target_include_directories(probhat_feri_ui_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Languages"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/UI"
+)
+target_link_libraries(probhat_feri_ui_core PUBLIC
+    probhat_feri_settings
+)
+
+if(WIN32)
+    add_executable(probhat_feri_app WIN32
+        Resources/UI/DesktopWindow.cpp
+        Resources/UI/Main.cpp
+    )
+    set_target_properties(probhat_feri_app PROPERTIES
+        OUTPUT_NAME "ProbhatFeri"
+    )
+    target_link_libraries(probhat_feri_app PRIVATE
+        probhat_feri_ui_core
+        comctl32
+        gdi32
+        user32
+        shell32
+        ole32
+        uuid
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 10: Desktop UI
 #   Phase 12: Installer (PROBHAT-FERI-Setup.exe / PROBHAT-FERI.msi)
 # ---------------------------------------------------------------------------
 
@@ -353,5 +388,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME SettingsTests
         COMMAND settings_tests
+    )
+
+    add_executable(ui_viewmodel_tests
+        Tests/IntegrationTests/UiViewModelTests.cpp
+    )
+    target_link_libraries(ui_viewmodel_tests PRIVATE
+        probhat_feri_ui_core
+    )
+
+    add_test(
+        NAME UiViewModelTests
+        COMMAND ui_viewmodel_tests
     )
 endif()
