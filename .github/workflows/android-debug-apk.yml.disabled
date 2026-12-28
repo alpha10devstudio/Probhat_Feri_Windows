@@ -3,8 +3,24 @@ name: Android APK Build & Sign
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradle.properties'
+      - '.github/workflows/android-debug-apk.yml'
   pull_request:
     branches: [ main, master ]
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradle.properties'
+      - '.github/workflows/android-debug-apk.yml'
   workflow_dispatch:
 
 jobs:
@@ -68,13 +84,29 @@ jobs:
             (
               set -e
               if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PWD" ] && [ -n "$KEY_ALIAS_VAL" ] && [ -n "$KEY_PWD" ]; then
-                echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "${{ runner.temp }}/release-keystore.jks"
-                echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release-keystore.jks" >> "$GITHUB_ENV"
-                echo "KEYSTORE_PASSWORD=$KEYSTORE_PWD" >> "$GITHUB_ENV"
-                echo "KEY_ALIAS=$KEY_ALIAS_VAL" >> "$GITHUB_ENV"
-                echo "KEY_PASSWORD=$KEY_PWD" >> "$GITHUB_ENV"
+                KEYSTORE_PATH="${{ runner.temp }}/release-keystore.jks"
+                printf '%s' "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$KEYSTORE_PATH"
+                if [ ! -s "$KEYSTORE_PATH" ]; then
+                  echo "ERROR: Decoded release keystore file is empty."
+                  exit 1
+                fi
+                keytool -list -keystore "$KEYSTORE_PATH" -storepass:env KEYSTORE_PWD -alias "$KEY_ALIAS_VAL" >/dev/null
+                {
+                  echo "ANDROID_KEYSTORE_PATH<<__PF_KEYSTORE_PATH__"
+                  printf '%s\n' "$KEYSTORE_PATH"
+                  echo "__PF_KEYSTORE_PATH__"
+                  echo "KEYSTORE_PASSWORD<<__PF_KEYSTORE_PWD__"
+                  printf '%s\n' "$KEYSTORE_PWD"
+                  echo "__PF_KEYSTORE_PWD__"
+                  echo "KEY_ALIAS<<__PF_KEY_ALIAS__"
+                  printf '%s\n' "$KEY_ALIAS_VAL"
+                  echo "__PF_KEY_ALIAS__"
+                  echo "KEY_PASSWORD<<__PF_KEY_PWD__"
+                  printf '%s\n' "$KEY_PWD"
+                  echo "__PF_KEY_PWD__"
+                } >> "$GITHUB_ENV"
                 echo "has_keystore=true" >> "$GITHUB_OUTPUT"
-                echo "Release signing keystore prepared."
+                echo "Release signing keystore prepared and verified."
               else
                 echo "has_keystore=false" >> "$GITHUB_OUTPUT"
                 echo "Signing secrets unavailable (e.g. fork PR). Building with default debug keystore."

@@ -183,15 +183,71 @@ jobs:
             Write-Host "No CTest targets configured yet."
           }
 
-      - name: Stage release files & build installers (PROBHAT-FERI-Setup.exe / Portable ZIP)
+      - name: Stage release files, sign binaries & build installers (PROBHAT-FERI-Setup.exe / Portable ZIP)
         id: installer
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
           $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
           New-Item -ItemType Directory -Path $logDir -Force | Out-Null
           $logFile = Join-Path $logDir "installer.log"
+          $signingDir = Join-Path $env:RUNNER_TEMP "pf-signing"
           $ErrorActionPreference = "Continue"
+          $signingEnabled = $false
+          $pfxPath = $null
+          $signtool = $null
+
+          function Find-SignTool {
+            $candidates = @()
+            if ($env:WindowsSdkDir -and (Test-Path (Join-Path $env:WindowsSdkDir "bin"))) {
+              $candidates += Get-ChildItem -Path (Join-Path $env:WindowsSdkDir "bin") -Recurse -Filter "signtool.exe" -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '\\x64\\' }
+            }
+            $kitsBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+            if (Test-Path $kitsBin) {
+              $candidates += Get-ChildItem -Path $kitsBin -Recurse -Filter "signtool.exe" -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '\\x64\\' }
+            }
+            $picked = $candidates | Sort-Object FullName -Descending | Select-Object -First 1
+            if ($picked) { return $picked.FullName }
+            return (Get-Command "signtool.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+          }
+
+          function Invoke-SignFile {
+            param([Parameter(Mandatory = $true)][string]$FilePath)
+            if (-not $signingEnabled) { return }
+            if (-not (Test-Path $FilePath)) {
+              throw "File to sign not found: $FilePath"
+            }
+
+            $tsServers = @(
+              "http://timestamp.digicert.com",
+              "http://timestamp.sectigo.com"
+            )
+            $signedOk = $false
+            foreach ($ts in $tsServers) {
+              Write-Host "Signing $(Split-Path $FilePath -Leaf) (timestamp: $ts)..."
+              "Signing $(Split-Path $FilePath -Leaf) (timestamp: $ts)..." | Out-File -FilePath $logFile -Append -Encoding utf8
+              & $signtool sign /f $pfxPath /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 /tr $ts /td SHA256 $FilePath 2>&1 |
+                ForEach-Object { "$_" } | Tee-Object -FilePath $logFile -Append
+              if ($LASTEXITCODE -eq 0) {
+                $signedOk = $true
+                break
+              }
+              Write-Warning "Timestamp server $ts failed (exit code $LASTEXITCODE); retrying if another server is available."
+            }
+
+            if (-not $signedOk) {
+              throw "SignTool Error: failed to sign $FilePath with exit code $LASTEXITCODE"
+            }
+
+            $sig = Get-AuthenticodeSignature -FilePath $FilePath
+            Write-Host "Signature status for $(Split-Path $FilePath -Leaf): $($sig.Status)"
+            "Signature status for $(Split-Path $FilePath -Leaf): $($sig.Status)" | Out-File -FilePath $logFile -Append -Encoding utf8
+          }
 
           try {
             $stageDir = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "stage"
@@ -206,7 +262,47 @@ jobs:
               throw "cmake --install failed with exit code $LASTEXITCODE"
             }
 
+            # Prepare Windows Authenticode PFX certificate if both secrets are configured.
+            $hasPfx = -not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_BASE64)
+            $hasPwd = -not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_PASSWORD)
+            if ($hasPfx -and $hasPwd) {
+              New-Item -ItemType Directory -Path $signingDir -Force | Out-Null
+              $pfxPath = Join-Path $signingDir "code-signing.pfx"
+              $cleanB64 = $env:WINDOWS_PFX_BASE64 -replace '\s+', ''
+              $pfxBytes = [Convert]::FromBase64String($cleanB64)
+              if (-not $pfxBytes -or $pfxBytes.Length -eq 0) {
+                throw "Decoded WINDOWS_PFX_BASE64 certificate is empty."
+              }
+              [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+
+              # Verify PFX integrity & password without logging sensitive data.
+              $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($pfxPath, $env:WINDOWS_PFX_PASSWORD)
+              Write-Host "Loaded signing certificate: $($cert.Subject) (expires $($cert.NotAfter.ToString('yyyy-MM-dd')))"
+              "Loaded signing certificate: $($cert.Subject) (expires $($cert.NotAfter.ToString('yyyy-MM-dd')))" | Out-File -FilePath $logFile -Append -Encoding utf8
+              $cert.Dispose()
+
+              $signtool = Find-SignTool
+              if (-not $signtool) {
+                throw "SignTool Error: signtool.exe could not be located on the runner."
+              }
+              $signingEnabled = $true
+              "code_signing=signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            } elseif ($hasPfx -xor $hasPwd) {
+              throw "Incomplete Windows signing configuration: both WINDOWS_PFX_BASE64 and WINDOWS_PFX_PASSWORD must be set."
+            } else {
+              Write-Host "Windows signing secrets not configured; packaging unsigned binaries."
+              "code_signing=skipped" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            }
+
             if (Test-Path "$stageDir\bin\ProbhatFeri.exe") {
+              # Sign staged binaries BEFORE zipping and building the Inno Setup installer.
+              if ($signingEnabled) {
+                $binsToSign = Get-ChildItem -Path "$stageDir\bin" -File | Where-Object { $_.Extension -in ".exe", ".dll" }
+                foreach ($bin in $binsToSign) {
+                  Invoke-SignFile -FilePath $bin.FullName
+                }
+              }
+
               # Create optional portable ZIP (strictly no PDBs, no unauthorized fonts).
               $portableZip = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "PROBHAT-FERI-Portable.zip"
               if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
@@ -231,7 +327,11 @@ jobs:
                 if ($LASTEXITCODE -ne 0) {
                   throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
                 }
-                Write-Host "Built: $outDir\PROBHAT-FERI-Setup.exe"
+                $setupPath = Join-Path $outDir "PROBHAT-FERI-Setup.exe"
+                Write-Host "Built: $setupPath"
+                if ($signingEnabled -and (Test-Path $setupPath)) {
+                  Invoke-SignFile -FilePath $setupPath
+                }
               } else {
                 Write-Warning "ISCC.exe not available; skipping PROBHAT-FERI-Setup.exe."
               }
@@ -239,9 +339,23 @@ jobs:
               Write-Warning "Staged ProbhatFeri.exe not found; skipping installer packaging."
             }
           } catch {
+            "code_signing=failed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
             $_ | Out-String | Tee-Object -FilePath $logFile -Append | Out-Host
-            "Stage release files & build installers" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
+            "Stage release files, sign binaries & build installers" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
             exit 1
+          } finally {
+            if (Test-Path $signingDir) {
+              Remove-Item -Path $signingDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Clean up temporary signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          $signingDir = Join-Path $env:RUNNER_TEMP "pf-signing"
+          if (Test-Path $signingDir) {
+            Remove-Item -Path $signingDir -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - name: Detect real build outputs
@@ -254,8 +368,14 @@ jobs:
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
           $binFound = $false
-          $exeFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.exe" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" -and $_.Name -ne "PROBHAT-FERI-Setup.exe" }
-          $dllFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.dll" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" }
+          $stagedBinDir = Join-Path "${{ env.BUILD_DIR }}" "stage\bin"
+          if (Test-Path $stagedBinDir) {
+            $exeFiles = Get-ChildItem -Path $stagedBinDir -Filter "*.exe" -File
+            $dllFiles = Get-ChildItem -Path $stagedBinDir -Filter "*.dll" -File
+          } else {
+            $exeFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.exe" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" -and $_.Name -ne "PROBHAT-FERI-Setup.exe" }
+            $dllFiles = Get-ChildItem -Path "${{ env.BUILD_DIR }}" -Recurse -Include "*.dll" -File | Where-Object { $_.FullName -notmatch "CMakeFiles" }
+          }
 
           if ($exeFiles -or $dllFiles) {
             $binDir = Join-Path $stage "bin"
@@ -343,9 +463,11 @@ jobs:
             $hasMsi = if ("${{ steps.outputs.outputs.has_msi }}") { "${{ steps.outputs.outputs.has_msi }}" } else { "false" }
             $hasPortable = if ("${{ steps.outputs.outputs.has_portable }}") { "${{ steps.outputs.outputs.has_portable }}" } else { "false" }
             $hasPdbs = if ("${{ steps.outputs.outputs.has_pdbs }}") { "${{ steps.outputs.outputs.has_pdbs }}" } else { "false" }
+            $codeSigning = if ("${{ steps.installer.outputs.code_signing }}") { "${{ steps.installer.outputs.code_signing }}" } else { "skipped" }
 
             "### PROBHAT FERI WINDOWS Build Summary" | Out-File -FilePath $summary -Append -Encoding utf8
             "- **Result**: ${{ job.status }}" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- Code Signing (Authenticode): $codeSigning" | Out-File -FilePath $summary -Append -Encoding utf8
             "- Binaries (EXE/DLL): $hasBin" | Out-File -FilePath $summary -Append -Encoding utf8
             "- EXE Installer (PROBHAT-FERI-Setup.exe): $hasSetup" | Out-File -FilePath $summary -Append -Encoding utf8
             "- MSI Installer (PROBHAT-FERI.msi): $hasMsi" | Out-File -FilePath $summary -Append -Encoding utf8
@@ -366,7 +488,7 @@ jobs:
               if (-not $failedStep) { $failedStep = "Run unit tests (CTest)" }
               $candidateLog = Join-Path $logDir "test.log"
             } elseif ("${{ steps.installer.outcome }}" -eq "failure") {
-              if (-not $failedStep) { $failedStep = "Stage release files & build installers" }
+              if (-not $failedStep) { $failedStep = "Stage release files, sign binaries & build installers" }
               $candidateLog = Join-Path $logDir "installer.log"
             }
 
@@ -379,7 +501,7 @@ jobs:
 
               if ($candidateLog -and (Test-Path $candidateLog)) {
                 $lines = @(Get-Content -Path $candidateLog)
-                $errorPattern = 'FAILED:|error\s+[A-Z]+\d+:|fatal error|CMake Error|The following tests FAILED|ninja:\s+build stopped|Error\s+\d+|:\s*error:|Exception|failed with exit code'
+                $errorPattern = 'FAILED:|error\s+[A-Z]+\d+:|fatal error|CMake Error|SignTool Error|The following tests FAILED|ninja:\s+build stopped|Error\s+\d+|:\s*error:|Exception|failed with exit code'
                 $matchedIndices = New-Object 'System.Collections.Generic.SortedSet[int]'
                 for ($i = 0; $i -lt $lines.Count; $i++) {
                   if ($lines[$i] -match $errorPattern) {

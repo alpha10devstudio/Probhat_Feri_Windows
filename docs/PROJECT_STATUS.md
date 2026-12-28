@@ -8,10 +8,10 @@ Phase 01–11 প্রজেক্ট মালিকের মাধ্যম�
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
-1. **Android APK বিল্ড ওয়ার্কফ্লো নিষ্ক্রিয় করা হয়েছে:** `.github/workflows/android-debug-apk.yml.disabled` (অক্ষত সংরক্ষিত)।
+1. **Android APK বিল্ড ওয়ার্কফ্লো নিষ্ক্রিয় রাখা হয়েছে:** `.github/workflows/android-debug-apk.yml.disabled` (অক্ষত সংরক্ষিত)।
 2. **Android-এর পুরোনো সোর্স কোড সংরক্ষিত আছে:** `app/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/`, `gradlew`, `gradle.properties` সহ সব ফাইল অক্ষত।
 3. **Windows Desktop Application এখন প্রধান উন্নয়ন লক্ষ্য:** C++20, CMake, MSVC এবং Windows TSF ভিত্তিক Native Windows IME।
-4. **Windows Build ওয়ার্কফ্লো সক্রিয় ও কার্যকর:** `.github/workflows/windows-build.yml` (`windows-latest`, `ilammy/msvc-dev-cmd@v1`, `Ninja` + `cl.exe`, `vswhere` ফলব্যাক)।
+4. **Windows Build ও Authenticode Signing ওয়ার্কফ্লো সক্রিয়:** `.github/workflows/windows-build.yml` (`windows-latest`, `ilammy/msvc-dev-cmd@v1`, `Ninja` + `cl.exe`, `vswhere` ফলব্যাক; `WINDOWS_PFX_BASE64` ও `WINDOWS_PFX_PASSWORD` সিক্রেটস দিয়ে `ProbhatFeri.exe`, `ProbhatFeriIme.dll`, এবং `PROBHAT-FERI-Setup.exe` ডিজিটাল সাইনিং যুক্ত)।
 5. **চূড়ান্ত বিতরণযোগ্য আউটপুট:** প্রথম পর্যায়ে **`PROBHAT-FERI-Setup.exe`** এবং পরবর্তীতে **`PROBHAT-FERI.msi`** (ঐচ্ছিক `PROBHAT-FERI-Portable.zip`; PDB শুধু ডিবাগিংয়ের জন্য)।
 
 ## সম্পন্ন কাজসমূহ

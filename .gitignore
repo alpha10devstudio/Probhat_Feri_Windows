@@ -19,3 +19,11 @@ local.properties
 *.iml
 captures/
 .cxx/
+
+# Code Signing & Certificates
+*.pfx
+*.p12
+*.crt
+*.key
+*pfx-base64*.txt
+

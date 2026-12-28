@@ -60,4 +60,4 @@ Automated Windows builds and packaging run in `.github/workflows/windows-build.y
 
 ## Preserved Assets
 
-The original Android IME source code (`app/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/`, `gradlew`) and the web companion viewer (`src/`, `index.html`, `package.json`, `vite.config.ts`) remain intact. The Android APK workflow is preserved as `.github/workflows/android-debug-apk.yml.disabled`.
+The original Android IME source code (`app/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/`, `gradlew`) and the web companion viewer (`src/`, `index.html`, `package.json`, `vite.config.ts`) remain intact. The Android APK workflow is preserved as `.github/workflows/android-debug-apk.yml.disabled`. Windows Authenticode signing in `.github/workflows/windows-build.yml` uses the `WINDOWS_PFX_BASE64` and `WINDOWS_PFX_PASSWORD` repository secrets.
