@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PROBHAT FERI WINDOWS — WiX Toolset v4 Package Definition (follow-up MSI deliverable)
+  Produces: PROBHAT-FERI.msi (x64, Windows 10/11)
+
+  Build command (with WiX v4 CLI installed):
+    wix build Installer\Setup\ProbhatFeri.wxs -arch x64 -d StageDir=build\stage -o build\PROBHAT-FERI.msi
+
+  Strict rules:
+    - NO .pdb files bundled
+    - NO unauthorized proprietary fonts (SutonnyMJ) or unverified fonts (Nikosh) bundled
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="PROBHAT FERI"
+    Manufacturer="Alpha10 Dev Studio"
+    Version="0.1.0.0"
+    UpgradeCode="5F2C8A19-7E34-4B61-9D08-3A6E4C1B2F90"
+    Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of PROBHAT FERI is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ProbhatFeri">
+        <Directory Id="BINDIR" Name="bin" />
+        <Directory Id="CONFIGDIR" Name="Configuration" />
+        <Directory Id="LICENSEDIR" Name="licenses" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="PROBHAT FERI" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="ProductComponents" Directory="BINDIR">
+      <Component Id="MainExecutable" Guid="3E9A2F11-6B42-4D90-9A15-5C8D7E21F042">
+        <File Id="ProbhatFeriExe" Source="$(var.StageDir)\bin\ProbhatFeri.exe" KeyPath="yes" />
+        <Shortcut
+          Id="StartMenuShortcut"
+          Directory="AppMenuFolder"
+          Name="PROBHAT FERI Settings"
+          WorkingDirectory="BINDIR"
+          Advertise="yes" />
+      </Component>
+      <Component Id="TsfImeLibrary" Guid="8D4C1A29-5F71-4E38-B206-9E1A3C4D7F53">
+        <File Id="ProbhatFeriImeDll" Source="$(var.StageDir)\bin\ProbhatFeriIme.dll" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ConfigComponents" Directory="CONFIGDIR">
+      <Component Id="EngineConfig" Guid="A1B2C3D4-1122-4334-8556-778899AABBCC">
+        <File Id="EngineConfigJson" Source="$(var.StageDir)\Configuration\EngineConfig.json" KeyPath="yes" />
+      </Component>
+      <Component Id="FontConfig" Guid="B2C3D4E5-2233-4445-9667-8899AABBCCDD">
+        <File Id="FontConfigJson" Source="$(var.StageDir)\Configuration\FontConfig.json" KeyPath="yes" />
+      </Component>
+      <Component Id="HotkeyConfig" Guid="C3D4E5F6-3344-4556-A778-99AABBCCDDEE">
+        <File Id="HotkeyConfigJson" Source="$(var.StageDir)\Configuration\HotkeyConfig.json" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="LicenseComponents" Directory="LICENSEDIR">
+      <Component Id="FontLicenseDoc" Guid="D4E5F6A7-4455-4667-B889-AABBCCDDEEFF">
+        <File Id="FontLicensesMd" Source="$(var.StageDir)\licenses\FONT_LICENSES.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <CustomAction
+      Id="RegisterImeDll"
+      Directory="BINDIR"
+      ExeCommand="regsvr32.exe /s &quot;[BINDIR]ProbhatFeriIme.dll&quot;"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check" />
+
+    <CustomAction
+      Id="UnregisterImeDll"
+      Directory="BINDIR"
+      ExeCommand="regsvr32.exe /u /s &quot;[BINDIR]ProbhatFeriIme.dll&quot;"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RegisterImeDll" After="InstallFiles" Condition="NOT Installed" />
+      <Custom Action="UnregisterImeDll" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
+    <Feature Id="MainFeature" Title="PROBHAT FERI" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentGroupRef Id="ConfigComponents" />
+      <ComponentGroupRef Id="LicenseComponents" />
+    </Feature>
+  </Package>
+</Wix>

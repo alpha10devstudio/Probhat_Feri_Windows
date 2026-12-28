@@ -266,9 +266,32 @@ if(WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
-# Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 12: Installer (PROBHAT-FERI-Setup.exe / PROBHAT-FERI.msi)
+# Phase 12: Install / Staging Rules (excludes PDBs & test binaries)
 # ---------------------------------------------------------------------------
+if(WIN32)
+    install(TARGETS probhat_feri_app probhat_feri_ime
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION bin
+    )
+    install(FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/Configuration/EngineConfig.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Configuration/FontConfig.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Configuration/HotkeyConfig.json"
+        DESTINATION Configuration
+    )
+    install(FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/FontLicense/FONT_LICENSES.md"
+        DESTINATION licenses
+    )
+    install(FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/IMERegistration/register-ime.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/IMERegistration/unregister-ime.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/FontInstallation/install-fonts.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/Dependencies/check-dependencies.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Installer/Uninstaller/uninstall-cleanup.ps1"
+        DESTINATION scripts
+    )
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests (CTest)

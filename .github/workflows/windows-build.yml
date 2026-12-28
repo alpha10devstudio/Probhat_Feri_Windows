@@ -151,6 +151,52 @@ jobs:
             Write-Host "No CTest targets configured yet."
           }
 
+      - name: Stage release files & build installers (PROBHAT-FERI-Setup.exe / Portable ZIP)
+        if: steps.readiness.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $stageDir = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "stage"
+          if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
+
+          if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
+            cmake --install "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --prefix "$stageDir"
+          } else {
+            cmake --install "${{ env.BUILD_DIR }}" --prefix "$stageDir"
+          }
+
+          if (Test-Path "$stageDir\bin\ProbhatFeri.exe") {
+            # Create optional portable ZIP (strictly no PDBs, no unauthorized fonts).
+            $portableZip = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "PROBHAT-FERI-Portable.zip"
+            if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
+            Compress-Archive -Path "$stageDir\*" -DestinationPath $portableZip -CompressionLevel Optimal
+            Write-Host "Built: $portableZip"
+
+            # Build primary EXE installer via Inno Setup 6 (preinstalled on windows-latest or installed via choco).
+            $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+            if (-not $iscc) {
+              $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+              if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
+            }
+            if (-not $iscc) {
+              Write-Host "Inno Setup not found; installing via Chocolatey..."
+              choco install innosetup -y --no-progress | Out-Null
+              $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+              if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
+            }
+            if ($iscc) {
+              $outDir = (Resolve-Path "${{ env.BUILD_DIR }}").Path
+              & $iscc "/DStageDir=$stageDir" "/DOutputDirPath=$outDir" "/DAppVersion=0.1.0" "Installer\Setup\ProbhatFeri.iss"
+              if ($LASTEXITCODE -ne 0) {
+                throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
+              }
+              Write-Host "Built: $outDir\PROBHAT-FERI-Setup.exe"
+            } else {
+              Write-Warning "ISCC.exe not available; skipping PROBHAT-FERI-Setup.exe."
+            }
+          } else {
+            Write-Warning "Staged ProbhatFeri.exe not found; skipping installer packaging."
+          }
+
       - name: Detect real build outputs
         id: outputs
         if: steps.readiness.outputs.ready == 'true'

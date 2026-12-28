@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 11 — Testing ও Optimization (কোড, অডিট ফিক্স, ও Linux GCC `-O2` বেঞ্চমার্ক সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
+**Phase 12 — Installer ও Final Release (কোড, ইনস্টলার স্ক্রিপ্ট ও CI প্যাকেজিং সম্পন্ন; Windows GitHub Actions রিলিজ আর্টিফ্যাক্ট যাচাই বাকি)**
 
-Phase 01–10 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 11-এ কোড অডিট করে ৪টি প্রকৃত বাগ/পারফরম্যান্স উন্নতি করা হয়েছে, ৫০০-সাইকেল র‍্যাপিড সুইচিং স্ট্রেস টেস্ট ও লেটেন্সি বেঞ্চমার্ক যুক্ত করা হয়েছে, এবং Windows 10/11 ম্যানুয়াল QA চেকলিস্ট তৈরি করা হয়েছে।
+Phase 01–11 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 12-এ Inno Setup 6 (`PROBHAT-FERI-Setup.exe`), WiX v4 (`PROBHAT-FERI.msi`), `PROBHAT-FERI-Portable.zip`, CMake ইনস্টল রুলস, TSF রেজিস্ট্রেশন/আনরেজিস্ট্রেশন, লাইসেন্স-অনুমোদিত ফন্ট হেল্পার, ডিপেন্ডেন্সি চেক ও সেফ আনইনস্টল স্ক্রিপ্ট যুক্ত করা হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -60,12 +60,19 @@ Phase 01–10 প্রজেক্ট মালিকের মাধ্যম�
 - `Resources/Languages/UiStrings.{h,cpp}`, `Resources/UI/{AppViewModel,DesktopWindow}.{h,cpp}`, `Resources/UI/Main.cpp`, ও `Tests/IntegrationTests/UiViewModelTests.cpp`।
 - Windows GitHub Actions-এ `ProbhatFeri.exe`, `ProbhatFeriIme.dll`, ও ১০টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 11 — Testing ও Optimization (কোড ও GCC `-O2` টেস্ট সম্পন্ন; Windows যাচাই বাকি)
-- **হট-পাথ অপ্টিমাইজেশন:** `WindowsIME/TSFIntegration.{h,cpp}`-এ `cachedEnglishEngine_` ক্যাশ করে প্রতিটি English কি-স্ট্রোক থেকে `dynamic_cast` RTTI লুকআপ অপসারণ।
-- **ব্যাকস্পেস এজ-কেস ফিক্স:** `Engines/Bijoy52/Composer.cpp`-এ `র + ZWJ + ্` এর পর ব্যাকস্পেসে অরফান `ZWJ` না রেখে একসাথে ২ ইউনিট মুছে পরিষ্কার `র` রাখা।
-- **রোলব্যাক সুরক্ষা ফিক্স:** `MainController/HotkeyManager.cpp`-এর `ResetToDefaultBindings()`-এ কোনো ডিফল্ট শর্টকাট অন্য অ্যাপে দখল থাকলে পূর্ববর্তী কাস্টম শর্টকাট রোলব্যাক করে অক্ষত রাখা।
-- **মেমোরি/ফাইল সুরক্ষা:** `Settings/UserPreferences.cpp`-এ ১ MiB ফাইল-সাইজ সীমা (`kMaxPreferencesFileBytes`) যুক্ত করা।
-- **স্ট্রেস, বেঞ্চমার্ক ও QA চেকলিস্ট:** `Tests/IntegrationTests/EndToEndBenchmarkTests.cpp` (৫০০-সাইকেল সুইচ স্ট্রেস, রোলব্যাক, ১ MiB সীমা, লেটেন্সি বেঞ্চমার্ক) ও `docs/TESTING_CHECKLIST.md` তৈরি।
+### Phase 11 — Testing ও Optimization (সম্পন্ন ও যাচাইকৃত)
+- হট-পাথ `cachedEnglishEngine_` অপ্টিমাইজেশন, Bijoy `র + ZWJ + ্` ব্যাকস্পেস ফিক্স, `ResetToDefaultBindings()` রোলব্যাক, ১ MiB ফাইল-সাইজ সীমা, `EndToEndBenchmarkTests`, এবং `docs/TESTING_CHECKLIST.md`।
+- Windows GitHub Actions-এ `ProbhatFeri.exe`, `ProbhatFeriIme.dll`, ও ১১টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 12 — Installer ও Final Release (কোড ও CI প্যাকেজিং প্রস্তুত; Windows আর্টিফ্যাক্ট যাচাই বাকি)
+- `Installer/Setup/ProbhatFeri.iss` — Inno Setup 6 স্ক্রিপ্ট (`PROBHAT-FERI-Setup.exe`), স্থির প্রোডাক্ট `AppId`, অ্যাডমিন TSF COM রেজিস্ট্রেশন/আনরেজিস্ট্রেশন, আপগ্রেড সমর্থন, PDB ও অননুমোদিত ফন্টমুক্ত।
+- `Installer/Setup/ProbhatFeri.wxs` — পরবর্তী পর্যায়ের **`PROBHAT-FERI.msi`** প্যাকেজের জন্য WiX Toolset v4 সংজ্ঞা।
+- `Installer/IMERegistration/{register-ime,unregister-ime}.ps1` — এলিভেটেড `regsvr32` হেল্পার।
+- `Installer/FontInstallation/install-fonts.ps1` — কঠোর লাইসেন্স অ্যালাওলিস্ট (`NotoSansBengali`, `HindSiliguri`, `Inter`, `Roboto`; `SutonnyMJ` ও `Nikosh` বাদ)।
+- `Installer/Dependencies/check-dependencies.ps1` — Windows 10/11 x64 ও VC++ রানটাইম যাচাই।
+- `Installer/Uninstaller/uninstall-cleanup.ps1` — অ্যাপ বন্ধ করা, TSF আনরেজিস্ট্রেশন, ঐচ্ছিক ইউজার ডেটা অপসারণ (সিস্টেম/পূর্বের ইউজার ফন্ট অক্ষত)।
+- `CMakeLists.txt` — `install()` রুলস (`bin/`, `Configuration/`, `licenses/`, `scripts/`; কোনো PDB বা টেস্ট বাইনারি নয়)।
+- `.github/workflows/windows-build.yml` — `cmake --install` স্টেজিং, `PROBHAT-FERI-Portable.zip`, এবং Inno Setup (`ISCC.exe`) দিয়ে `PROBHAT-FERI-Setup.exe` বিল্ড ও আর্টিফ্যাক্ট আপলোড।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
@@ -79,44 +86,37 @@ Phase 01–10 প্রজেক্ট মালিকের মাধ্যম�
 - [x] Phase 08 — Font Management
 - [x] Phase 09 — Settings System
 - [x] Phase 10 — User Interface
-- [ ] Phase 11 — Testing ও Optimization (GitHub Actions-এ MSVC/`ProbhatFeri.exe`/`ProbhatFeriIme.dll` ও ১১টি CTest যাচাই বাকি)
-- [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
+- [x] Phase 11 — Testing ও Optimization
+- [ ] Phase 12 — Installer ও Final Release (GitHub Actions-এ `PROBHAT-FERI-Setup.exe` ও `PROBHAT-FERI-Portable.zip` যাচাই বাকি)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 11)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 12)
 
-- আপডেট: `WindowsIME/TSFIntegration.h`, `WindowsIME/TSFIntegration.cpp`
-- আপডেট: `Engines/Bijoy52/Composer.cpp`, `MainController/HotkeyManager.cpp`, `Settings/UserPreferences.cpp`
-- তৈরি: `Tests/IntegrationTests/EndToEndBenchmarkTests.cpp`, `docs/TESTING_CHECKLIST.md`
-- আপডেট: `CMakeLists.txt`, `docs/PROJECT_STATUS.md`
+- তৈরি: `Installer/Setup/ProbhatFeri.iss`, `Installer/Setup/ProbhatFeri.wxs`
+- তৈরি: `Installer/IMERegistration/register-ime.ps1`, `Installer/IMERegistration/unregister-ime.ps1`
+- তৈরি: `Installer/FontInstallation/install-fonts.ps1`
+- তৈরি: `Installer/Dependencies/check-dependencies.ps1`
+- তৈরি: `Installer/Uninstaller/uninstall-cleanup.ps1`
+- আপডেট: `CMakeLists.txt`, `.github/workflows/windows-build.yml`, `README.md`, `docs/PROJECT_STATUS.md`
+- অপসারিত: `Installer/{Setup,IMERegistration,FontInstallation,Dependencies,Uninstaller}/.gitkeep`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01–10 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
-- **Phase 11 Linux `g++ 12.2.0` (`-std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror`):**
-  - `FoundationInterfaceTests`: পাস (`0 failures`)
-  - `MainControllerTests`: পাস (`0 failures`)
-  - `WindowsImeCoreTests`: পাস (`0 failures`)
-  - `ProvatFeriEngineTests`: পাস (`0 failures`)
-  - `Bijoy52EngineTests`: পাস (`0 failures`)
-  - `EnglishEngineTests`: পাস (`0 failures`)
-  - `EngineSwitchingTests`: পাস (`0 failures`)
-  - `FontManagerTests`: পাস (`0 failures`)
-  - `SettingsTests`: পাস (`0 failures`)
-  - `UiViewModelTests`: পাস (`0 failures`)
-  - `EndToEndBenchmarkTests`: পাস (`0 failures`)
-- **পরিমাপকৃত পারফরম্যান্স (`-O2`, Linux x64):**
-  - `ShouldEatKey` (English pass-through, cached pointer): `0.023 us/key`
-  - `PROBHAT FERI ProcessInput`: `0.086 us/key`
-  - `BIJOY 52 ProcessInput`: `0.081 us/key`
-- **Phase 11 Windows GitHub Actions (১১টি `CTest`):** যাচাই বাকি।
+- **Phase 01–11 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0, ১১টি CTest স্যুট পাস)।
+- **Phase 12 কনফিগারেশন ও নিরাপত্তা যাচাই:**
+  - `Configuration/*.json` (৩টি): বৈধ।
+  - `Installer/Setup/ProbhatFeri.wxs`: বৈধ XML।
+  - `Installer/` ও `FontManager/`-এ কোনো `.pdb` বা অননুমোদিত `.ttf`/`.otf`/`.ttc` ফন্ট ফাইল নেই।
+  - Android ও Web ফাইল সম্পূর্ণ অক্ষত।
+- **Phase 12 Windows GitHub Actions (`PROBHAT-FERI-Setup.exe` + `PROBHAT-FERI-Portable.zip`):** যাচাই বাকি।
 
-## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
+## জ্ঞাত সীমাবদ্ধতা ও রিলিজ-পূর্ব ম্যানুয়াল কাজ
 
-1. Notepad, Microsoft Word, Edge/Chrome/Firefox, উচ্চ-DPI ও আন্তর্জাতিক AltGr কিবোর্ডে বাস্তব Windows 10/11 ম্যানুয়াল QA (`docs/TESTING_CHECKLIST.md`) এখনো চালানো বাকি।
-2. রিপোজিটরিতে এখনো কোনো `.ttf`/`.otf`/`.ttc` ফন্ট বাইনারি যুক্ত করা হয়নি; `SutonnyMJ` অনুমতি ছাড়া বান্ডেল করা যাবে না এবং `Nikosh`-এর পুনর্বিতরণ লাইসেন্স যাচাই বাকি।
-3. সংযুক্ত PDF-এ **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই; `ClassicAnsi` মোড ব্যবহারের জন্য যাচাইকৃত টেবিল (`LoadMappingTable`) ঐচ্ছিকভাবে পরে সরবরাহ করতে হবে।
+1. বাস্তব Windows 10 ও Windows 11 মেশিনে `PROBHAT-FERI-Setup.exe` ইনস্টল/আপগ্রেড/আনইনস্টল ও Notepad/Word/Browser/AltGr ম্যানুয়াল QA (`docs/TESTING_CHECKLIST.md`) সম্পন্ন করা বাকি।
+2. রিপোজিটরিতে এখনো কোনো `.ttf`/`.otf`/`.ttc` ফন্ট বাইনারি যুক্ত করা হয়নি; `SutonnyMJ` লিখিত অনুমতি ছাড়া বান্ডেল করা যাবে না এবং `Nikosh`-এর পুনর্বিতরণ লাইসেন্স যাচাই বাকি।
+3. সংযুক্ত PDF-এ **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই; `ClassicAnsi` মোডের জন্য যাচাইকৃত টেবিল ঐচ্ছিকভাবে পরে সরবরাহ করতে হবে।
 4. Android সোর্সে ৪টি `PROBHAT FERI` কী (`KeyQ`, `KeyW`, `KeyP`, `KeyF`) `verified = false` চিহ্নিত আছে।
+5. পাবলিক ডিস্ট্রিবিউশনের আগে কোড সাইনিং (Authenticode) যুক্ত করা উচিত।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 11 (১১টি CTest স্যুট) সফল হলে **Phase 12 — Installer ও Final Release** শুরু করা হবে (`PROBHAT-FERI-Setup.exe`, এবং পরবর্তী ধাপের জন্য `PROBHAT-FERI.msi` কনফিগারেশন)।
+GitHub Actions-এ push করে **`PROBHAT-FERI-Setup.exe`** ও **`PROBHAT-FERI-Portable.zip`** আর্টিফ্যাক্ট যাচাই করুন এবং বাস্তব Windows 10/11 মেশিনে `docs/TESTING_CHECKLIST.md` অনুযায়ী চূড়ান্ত ম্যানুয়াল QA সম্পন্ন করুন।
