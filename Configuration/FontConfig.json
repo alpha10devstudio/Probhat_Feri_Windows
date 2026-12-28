@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "note": "Font preferences are independent per engine and apply to IME UI/preview configuration. Installing fonts does not globally override target application document fonts.",
+  "note": "Font preferences are independent per engine and apply to IME UI/preview configuration. Installing fonts does not globally override target application document fonts. No .ttf/.otf/.ttc font binaries are bundled in the repository yet.",
+  "licenseInventoryFile": "Installer/FontLicense/FONT_LICENSES.md",
   "collections": {
     "provat_feri": {
       "defaultFont": "Noto Sans Bengali",
@@ -10,7 +11,18 @@
         "Nikosh",
         "Hind Siliguri"
       ],
-      "licenseVerificationStatus": "pending_phase_08"
+      "fallbackFonts": [
+        "Nikosh",
+        "Hind Siliguri",
+        "Nirmala UI",
+        "Vrinda"
+      ],
+      "licenseVerificationStatus": "partial_verified_binaries_not_bundled",
+      "fontLicenses": {
+        "Noto Sans Bengali": "verified_redistributable_sil_ofl_1_1_not_bundled",
+        "Hind Siliguri": "verified_redistributable_sil_ofl_1_1_not_bundled",
+        "Nikosh": "unknown_unverified_do_not_bundle"
+      }
     },
     "bijoy_52": {
       "defaultFont": "SutonnyMJ",
@@ -18,8 +30,15 @@
       "recommendedFonts": [
         "SutonnyMJ"
       ],
+      "fallbackFonts": [
+        "SutonnyOMJ",
+        "Nirmala UI"
+      ],
       "encodingNote": "Separate legacy Bijoy compatibility collection. Do not share with PROBHAT FERI.",
-      "licenseVerificationStatus": "pending_phase_08"
+      "licenseVerificationStatus": "restricted_user_installed_only",
+      "fontLicenses": {
+        "SutonnyMJ": "restricted_proprietary_ananda_computers_do_not_bundle"
+      }
     },
     "english": {
       "defaultFont": "Inter",
@@ -28,7 +47,16 @@
         "Inter",
         "Roboto"
       ],
-      "licenseVerificationStatus": "pending_phase_08"
+      "fallbackFonts": [
+        "Roboto",
+        "Segoe UI",
+        "Arial"
+      ],
+      "licenseVerificationStatus": "verified_redistributable_binaries_not_bundled",
+      "fontLicenses": {
+        "Inter": "verified_redistributable_sil_ofl_1_1_not_bundled",
+        "Roboto": "verified_redistributable_apache_2_0_not_bundled"
+      }
     }
   }
 }

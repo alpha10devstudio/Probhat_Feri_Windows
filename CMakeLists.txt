@@ -177,8 +177,32 @@ if(WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
+# Phase 08: Font Management (per-engine collections, scanning, licensing)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_font_manager STATIC
+    FontManager/FontScanner.cpp
+    FontManager/FontFallback.cpp
+    FontManager/FontSelector.cpp
+    FontManager/FontInstaller.cpp
+    FontManager/FontUninstaller.cpp
+    FontManager/FontController.cpp
+)
+target_include_directories(probhat_feri_font_manager PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/FontManager"
+)
+target_link_libraries(probhat_feri_font_manager PUBLIC
+    probhat_feri_shared
+)
+if(WIN32)
+    target_link_libraries(probhat_feri_font_manager PRIVATE
+        gdi32
+        user32
+        advapi32
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 08: FontManager/
 #   Phase 09: Settings/
 #   Phase 10: Desktop UI
 #   Phase 12: Installer (PROBHAT-FERI-Setup.exe / PROBHAT-FERI.msi)
@@ -278,5 +302,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME EngineSwitchingTests
         COMMAND engine_switching_tests
+    )
+
+    add_executable(font_manager_tests
+        Tests/FontTests/FontManagerTests.cpp
+    )
+    target_link_libraries(font_manager_tests PRIVATE
+        probhat_feri_font_manager
+    )
+
+    add_test(
+        NAME FontManagerTests
+        COMMAND font_manager_tests
     )
 endif()

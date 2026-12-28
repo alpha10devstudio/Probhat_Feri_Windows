@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 07 — Engine Switching ও Hotkeys (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
+**Phase 08 — Font Management (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
 
-Phase 01–06 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 07-এ তিনটি বাস্তব ইঞ্জিন (`ProvatEngine`, `BijoyEngine`, `EnglishEngine`) সরাসরি `TSFIntegration`/`TextService`-এ সংযুক্ত করা হয়েছে, TSF Preserved Keys (`Ctrl+Alt+P/B/E`) ও Win32 `RegisterHotKey` ব্যাকএন্ড যুক্ত করা হয়েছে, এবং নিরাপদ `RebindHotkey` রোলব্যাক ও ১২০ বার র‍্যাপিড সুইচিং স্ট্রেস টেস্ট সম্পন্ন হয়েছে।
+Phase 01–07 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 08-এ তিনটি ইঞ্জিনের জন্য সম্পূর্ণ স্বাধীন ফন্ট কালেকশন, Win32 GDI ফন্ট স্ক্যানার, ফলব্যাক রিজলভার, লাইসেন্স-নিয়ন্ত্রিত ফন্ট ইনস্টলার/আনইনস্টলার, এবং সৎ লাইসেন্স ইনভেন্টরি যুক্ত করা হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -44,13 +44,19 @@ Phase 01–06 প্রজেক্ট মালিকের মাধ্যম�
 - `Engines/English/{EnglishConfig,EnglishEngine}.{h,cpp}` এবং `Tests/EnglishTests/EnglishEngineTests.cpp`।
 - Windows GitHub Actions-এ `probhat_feri_engine_english` ও ৬টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 07 — Engine Switching ও Hotkeys (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
-- `MainController/HotkeyManager.{h,cpp}` — `GetDefaultBinding`, নিরাপদ `RebindHotkey` (নতুন শর্টকাট ব্যর্থ বা দখলকৃত হলে পুরোনো শর্টকাট রোলব্যাক করে অক্ষত রাখে), ও `ResetToDefaultBindings`।
-- `WindowsIME/Win32HotkeyBackend.{h,cpp}` — প্রকৃত Win32 `RegisterHotKey`/`UnregisterHotKey` (`MOD_NOREPEAT`), `ERROR_HOTKEY_ALREADY_REGISTERED` কনফ্লিক্ট রিপোর্টিং, নির্ধারিত হটকি আইডি (`0x5046`/`0x4235`/`0x454E`), ও ডেস্ট্রাক্টরে অটো-ক্লিনআপ।
-- `WindowsIME/TSFIntegration.{h,cpp}` — `Initialize()`-এ তিনটি বাস্তব ইঞ্জিন আইডেমপোটেন্টলি নিবন্ধন ও `English`-এ শুরু, `English` পাস-থ্রু মোডে `ShouldEatKey` অপ্টিমাইজেশন, `SwitchEngineWithFlush`, ও `HandlePreservedKey` (AltGr সুরক্ষাসহ)।
-- `WindowsIME/TextService.{h,cpp}` — `ITfKeystrokeMgr::PreserveKey`/`UnpreserveKey` দিয়ে `GUID_PreservedKey_{ProvatFeri,Bijoy52,English}` নিবন্ধন (`TF_MOD_CONTROL | TF_MOD_ALT`), দখলকৃত শর্টকাটে নীরবে পরিবর্তন না করে নিরাপদে অব্যাহত থাকা, ও `OnPreservedKey`-এ AltGr চেক।
-- `Tests/IntegrationTests/EngineSwitchingTests.cpp` এবং আপডেটকৃত `Tests/IntegrationTests/WindowsImeCoreTests.cpp`।
-- `CMakeLists.txt`-এ ৩টি ইঞ্জিনকে `probhat_feri_ime_core`-এ লিংক এবং `engine_switching_tests` (CTest) যুক্ত করা হয়েছে।
+### Phase 07 — Engine Switching ও Hotkeys (সম্পন্ন ও যাচাইকৃত)
+- `MainController/HotkeyManager.{h,cpp}`, `WindowsIME/Win32HotkeyBackend.{h,cpp}`, `WindowsIME/TSFIntegration.{h,cpp}`, `WindowsIME/TextService.{h,cpp}`, `Tests/IntegrationTests/EngineSwitchingTests.cpp` এবং আপডেটকৃত `WindowsImeCoreTests.cpp`।
+- Windows GitHub Actions-এ `ProbhatFeriIme.dll` ও ৭টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 08 — Font Management (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
+- `FontManager/FontScanner.{h,cpp}` — Windows GDI `EnumFontFamiliesExW` স্ক্যানার (`#ifdef _WIN32`), কেস-ইনসেন্সিটিভ ডি-ডুপ্লিকেশন ও যাচাইকৃত/অযাচাইকৃত ফন্ট লাইসেন্স ক্যাটালগ।
+- `FontManager/FontSelector.{h,cpp}` — তিনটি ইঞ্জিনের জন্য সম্পূর্ণ আলাদা প্রিফারেন্স ও ডিফল্ট ফন্ট (`PROBHAT FERI`: `Noto Sans Bengali`, `BIJOY 52`: `SutonnyMJ`, `ENGLISH`: `Inter`)।
+- `FontManager/FontFallback.{h,cpp}` — অগ্রাধিকারভিত্তিক প্রিভিউ ফন্ট ফলব্যাক রেজল্যুশন (`selected` → `default` → `fallbackFamilies` → ডিফল্ট নাম)।
+- `FontManager/FontInstaller.{h,cpp}` — লাইসেন্স-গার্ড (`VerifiedRedistributable` অনুমোদিত; `SutonnyMJ` (`Restricted`) ব্লকড; অযাচাইকৃত `Nikosh` নীরবে বান্ডেল হয় না), ডুপ্লিকেট প্রতিরোধ, এবং Win32 `AddFontResourceExW` + `SendMessageTimeoutW(WM_FONTCHANGE)`।
+- `FontManager/FontUninstaller.{h,cpp}` — কেবল `FontInstaller`-এ ট্র্যাক করা ফন্টই সরানো যাবে (`RemoveFontResourceExW`); Windows সিস্টেম ফন্ট বা পূর্ব-ইনস্টল করা ইউজার ফন্ট কখনো স্পর্শ করে না।
+- `FontManager/FontController.{h,cpp}` — `IFontManager` বাস্তবায়ন এবং `PROBHAT FERI` ও `BIJOY 52` ফন্ট কালেকশনকে আলাদা রাখা (`SutonnyMJ` কখনো `PROBHAT FERI` তালিকায় লিক হয় না)।
+- `Installer/FontLicense/FONT_LICENSES.md` ও আপডেটকৃত `Configuration/FontConfig.json` — সৎ লাইসেন্স তালিকা (কোনো `.ttf`/`.otf` বাইনারি এখনো রিপোজিটরিতে বান্ডেল করা হয়নি)।
+- `Tests/FontTests/FontManagerTests.cpp` এবং `CMakeLists.txt`-এ `probhat_feri_font_manager` ও `font_manager_tests` যুক্ত।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
@@ -60,42 +66,54 @@ Phase 01–06 প্রজেক্ট মালিকের মাধ্যম�
 - [x] Phase 04 — PROBHAT FERI Engine
 - [x] Phase 05 — BIJOY 52 Engine (ইউনিকোড মোড যাচাইকৃত; ClassicAnsi বাইট টেবিল ঐচ্ছিকভাবে পরে লোডযোগ্য)
 - [x] Phase 06 — ENGLISH Engine
-- [ ] Phase 07 — Engine Switching ও Hotkeys (GitHub Actions-এ MSVC/`ProbhatFeriIme.dll` ও ৭টি CTest যাচাই বাকি)
-- [ ] Phase 08 — Font Management (লাইসেন্স যাচাই, স্ক্যানার, সিলেক্টর, প্রিফারেন্স)
+- [x] Phase 07 — Engine Switching ও Hotkeys
+- [ ] Phase 08 — Font Management (GitHub Actions-এ MSVC/`probhat_feri_font_manager` ও ৮টি CTest যাচাই বাকি)
 - [ ] Phase 09 — Settings System
 - [ ] Phase 10 — User Interface
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 07)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 08)
 
-- তৈরি: `WindowsIME/Win32HotkeyBackend.h`, `WindowsIME/Win32HotkeyBackend.cpp`
-- তৈরি: `Tests/IntegrationTests/EngineSwitchingTests.cpp`
-- আপডেট: `MainController/HotkeyManager.h`, `MainController/HotkeyManager.cpp`
-- আপডেট: `WindowsIME/TSFIntegration.h`, `WindowsIME/TSFIntegration.cpp`
-- আপডেট: `WindowsIME/TextService.h`, `WindowsIME/TextService.cpp`
-- আপডেট: `Tests/IntegrationTests/WindowsImeCoreTests.cpp`
-- আপডেট: `CMakeLists.txt`, `docs/PROJECT_STATUS.md`
+- তৈরি: `FontManager/FontScanner.{h,cpp}`, `FontManager/FontFallback.{h,cpp}`, `FontManager/FontSelector.{h,cpp}`
+- তৈরি: `FontManager/FontInstaller.{h,cpp}`, `FontManager/FontUninstaller.{h,cpp}`, `FontManager/FontController.{h,cpp}`
+- তৈরি: `Installer/FontLicense/FONT_LICENSES.md`
+- তৈরি: `Tests/FontTests/FontManagerTests.cpp` (এবং `Tests/FontTests/.gitkeep` অপসারিত)
+- আপডেট: `Configuration/FontConfig.json`, `CMakeLists.txt`, `docs/PROJECT_STATUS.md`
+
+## ফন্ট লাইসেন্সিং সারসংক্ষেপ (সৎ অবস্থা)
+
+| ফন্ট | কালেকশন | লাইসেন্স ও অবস্থা | বাইনারি বান্ডেল? |
+|---|---|---|---|
+| `Noto Sans Bengali` | `PROBHAT FERI` | SIL OFL 1.1 (`VerifiedRedistributable`) | না |
+| `Hind Siliguri` | `PROBHAT FERI` | SIL OFL 1.1 (`VerifiedRedistributable`) | না |
+| `Inter` | `ENGLISH` | SIL OFL 1.1 (`VerifiedRedistributable`) | না |
+| `Roboto` | `ENGLISH` | Apache 2.0 (`VerifiedRedistributable`) | না |
+| `Nikosh` | `PROBHAT FERI` | অযাচাইকৃত (`Unknown`) — বান্ডেল করার আগে যাচাই আবশ্যক | না |
+| `SutonnyMJ` | `BIJOY 52` | প্রোপ্রাইটারি (`Restricted`) — লিখিত অনুমতি ছাড়া বান্ডেল নিষিদ্ধ | না |
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01–06 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
-- **Phase 07 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
+- **Phase 01–07 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
+- **Phase 08 JSON যাচাই:** `EngineConfig.json`, `FontConfig.json`, `HotkeyConfig.json` বৈধ।
+- **Phase 08 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
   - `FoundationInterfaceTests`: পাস (`0 failures`)
   - `MainControllerTests`: পাস (`0 failures`)
   - `WindowsImeCoreTests`: পাস (`0 failures`)
   - `ProvatFeriEngineTests`: পাস (`0 failures`)
   - `Bijoy52EngineTests`: পাস (`0 failures`)
   - `EnglishEngineTests`: পাস (`0 failures`)
-  - `EngineSwitchingTests`: পাস (`0 failures`, ১২০ বার র‍্যাপিড সুইচিং স্ট্রেস টেস্টসহ)
-- **Phase 07 Windows GitHub Actions (`ProbhatFeriIme.dll` + ৭টি `CTest`):** যাচাই বাকি।
+  - `EngineSwitchingTests`: পাস (`0 failures`)
+  - `FontManagerTests`: পাস (`0 failures`)
+- **Phase 08 Windows GitHub Actions (`probhat_feri_font_manager` + ৮টি `CTest`):** যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. এই কনটেইনারে Windows SDK ও MSVC নেই — `TextService.cpp`-এর TSF `PreserveKey`/`UnpreserveKey` এবং `Win32HotkeyBackend.cpp`-এর `RegisterHotKey` অংশ GitHub Actions (`windows-latest`) রানারে যাচাই করতে হবে।
-2. সংযুক্ত PDF-এ **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই; `ClassicAnsi` মোড ব্যবহারের জন্য যাচাইকৃত টেবিল (`LoadMappingTable`) ঐচ্ছিকভাবে পরে সরবরাহ করতে হবে।
-3. Phase 08-এর আগে প্রতিটি ফন্টের (`Noto Sans Bengali`, `Nikosh`, `Hind Siliguri`, `SutonnyMJ`, `Inter`, `Roboto`) পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
+1. এই কনটেইনারে Windows SDK ও MSVC নেই — `FontScanner.cpp`, `FontInstaller.cpp`, ও `FontUninstaller.cpp`-এর GDI অংশ (`EnumFontFamiliesExW`, `AddFontResourceExW`, `RemoveFontResourceExW`, `SendMessageTimeoutW`) GitHub Actions (`windows-latest`) রানারে যাচাই করতে হবে।
+2. রিপোজিটরিতে এখনো কোনো `.ttf`/`.otf`/`.ttc` ফন্ট বাইনারি যুক্ত করা হয়নি; `SutonnyMJ` অনুমতি ছাড়া বান্ডেল করা যাবে না এবং `Nikosh`-এর পুনর্বিতরণ লাইসেন্স যাচাই বাকি।
+3. সংযুক্ত PDF-এ **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই; `ClassicAnsi` মোড ব্যবহারের জন্য যাচাইকৃত টেবিল (`LoadMappingTable`) ঐচ্ছিকভাবে পরে সরবরাহ করতে হবে।
+4. Windows-এ IME কেবল টেক্সট ইনপুট ও নিজের UI প্রিভিউ ফন্ট নিয়ন্ত্রণ করে; অন্য অ্যাপের (Notepad/Word/Browser) ডকুমেন্ট ফন্ট জোর করে পরিবর্তন করে না।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 07 (`ProbhatFeriIme.dll` এবং ৭টি CTest স্যুট) সফল হলে **Phase 08 — Font Management** শুরু করা হবে।
+GitHub Actions-এ Phase 08 (`probhat_feri_font_manager` এবং ৮টি CTest স্যুট) সফল হলে **Phase 09 — Settings System** শুরু করা হবে।
