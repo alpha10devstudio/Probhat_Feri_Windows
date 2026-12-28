@@ -126,8 +126,23 @@ if(WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
+# Phase 04: PROBHAT FERI Bengali Unicode Engine (Engine 01)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_engine_provat STATIC
+    Engines/ProvatFeri/ProvatConfig.cpp
+    Engines/ProvatFeri/KeyMapping.cpp
+    Engines/ProvatFeri/Composer.cpp
+    Engines/ProvatFeri/ProvatEngine.cpp
+)
+target_include_directories(probhat_feri_engine_provat PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Engines/ProvatFeri"
+)
+target_link_libraries(probhat_feri_engine_provat PUBLIC
+    probhat_feri_shared
+)
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 04: Engines/ProvatFeri/
 #   Phase 05: Engines/Bijoy52/
 #   Phase 06: Engines/English/
 #   Phase 08: FontManager/
@@ -176,5 +191,18 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME WindowsImeCoreTests
         COMMAND windows_ime_core_tests
+    )
+
+    add_executable(provat_feri_engine_tests
+        Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp
+    )
+    target_link_libraries(provat_feri_engine_tests PRIVATE
+        probhat_feri_engine_provat
+        probhat_feri_main_controller
+    )
+
+    add_test(
+        NAME ProvatFeriEngineTests
+        COMMAND provat_feri_engine_tests
     )
 endif()

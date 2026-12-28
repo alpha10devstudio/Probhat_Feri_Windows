@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 03 — Windows IME Foundation (Linux GCC কোর টেস্ট সম্পন্ন; Windows MSVC/`ProbhatFeriIme.dll` যাচাই বাকি)**
+**Phase 04 — PROBHAT FERI Engine (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
 
-Phase 01 ও Phase 02 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে। Phase 03-এর সম্পূর্ণ Windows TSF COM স্তর (`TextService`, `TSFIntegration`, `CompositionManager`, `TextStore`, `EditSession`, `InputMethodRegistration`, `ProbhatFeriIme.def`) এবং `WindowsImeCoreTests.cpp` সম্পন্ন হয়েছে।
+Phase 01, Phase 02 ও Phase 03 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 04-এ বিদ্যমান Android সোর্স (`app/src/main/java/com/alpha10/probhatferi/`) থেকে PROBHAT FERI বাংলা ইউনিকোড টাইপিং লজিক C++20-এ পোর্ট করা হয়েছে (`Engines/ProvatFeri/`) এবং `ProvatFeriEngineTests.cpp` সম্পন্ন হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -28,64 +28,64 @@ Phase 01 ও Phase 02 প্রজেক্ট মালিকের মাধ�
 - `MainController/{StateManager,EngineManager,HotkeyManager,InputRouter,Controller}.{h,cpp}` এবং `MainControllerTests.cpp`।
 - Windows GitHub Actions বিল্ড ও টেস্ট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 03 — Windows IME Foundation (কোড ও GCC কোর টেস্ট সম্পন্ন; Windows DLL বিল্ড যাচাই বাকি)
-- `WindowsIME/InputMethodRegistration.{h,cpp}` — PROBHAT FERI-এর নিজস্ব CLSID/Profile GUID, COM `InprocServer32` এবং TSF `ITfInputProcessorProfiles` + `ITfCategoryMgr` রেজিস্ট্রেশন/আনরেজিস্ট্রেশন।
-- `WindowsIME/EditSession.{h,cpp}` — `ITfEditSession` COM র‍্যাপার, থ্রেড-সেফ রেফকাউন্টিং ও `EditSession::Request` হেল্পার।
-- `WindowsIME/TextStore.{h,cpp}` — `ITfContext` সিলেকশন, টেক্সট ইনসার্ট, কার্সারের আগের টেক্সট রিড/রিপ্লেস, কার্সার পজিশনিং এবং OS-নিরপেক্ষ `ClampCaretOffset`।
-- `WindowsIME/CompositionManager.{h,cpp}` — `ITfComposition` লাইফসাইকেল (`StartOrUpdate`, `Commit`, `Cancel`, `OnCompositionTerminated`) এবং OS-নিরপেক্ষ `CompositionState`।
-- `WindowsIME/TSFIntegration.{h,cpp}` — `KeySnapshot` → `InputEvent` (AltGr ও আন্তর্জাতিক লেআউট সুরক্ষাসহ), নন-মিউটেটিং `ShouldEatKey`, `MainController::Controller`-এর সাথে সংযোগ ও এডিট-সেশন ডিসপ্যাচ।
-- `WindowsIME/TextService.{h,cpp}` — COM `TextService` (`ITfTextInputProcessorEx`, `ITfThreadMgrEventSink`, `ITfKeyEventSink`, `ITfCompositionSink`), `IClassFactory`, `DllMain`, `DllGetClassObject`, `DllCanUnloadNow`, `DllRegisterServer`, `DllUnregisterServer`।
-- `WindowsIME/ProbhatFeriIme.def` — COM DLL এক্সপোর্ট তালিকা।
-- `CMakeLists.txt`-এ `probhat_feri_ime_core` (STATIC), `WIN32`-এ `probhat_feri_ime` (SHARED → `ProbhatFeriIme.dll`), এবং `windows_ime_core_tests` যুক্ত করা হয়েছে।
-- `Tests/IntegrationTests/WindowsImeCoreTests.cpp` তৈরি করা হয়েছে।
+### Phase 03 — Windows IME Foundation (সম্পন্ন ও যাচাইকৃত)
+- `WindowsIME/{InputMethodRegistration,EditSession,TextStore,CompositionManager,TSFIntegration,TextService}.{h,cpp}`, `WindowsIME/ProbhatFeriIme.def`, এবং `Tests/IntegrationTests/WindowsImeCoreTests.cpp`।
+- Windows GitHub Actions-এ `ProbhatFeriIme.dll` ও ৩টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 04 — PROBHAT FERI Engine (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
+- Android রেফারেন্স থেকে পোর্ট: `layout/ProbhatBanglaLayout.kt`, `typing/UnicodeComposer.kt`, `data/KeyModel.kt`, `ime/ProbhatFeriImeService.kt` (`mapPhysicalKeyToBangla`), এবং `test/.../ProbhatBanglaLayoutTest.kt`।
+- `Engines/ProvatFeri/ProvatConfig.{h,cpp}` — PROBHAT FERI-এর স্বাধীন কনফিগারেশন (Bengali digits, double-hasanta `র‍্য`, pre-kar reordering, hasanta-aware backspace, default font)।
+- `Engines/ProvatFeri/KeyMapping.{h,cpp}` — ২৬টি অক্ষর কী (`KeyQ`–`KeyM`) এবং আনশিফটেড সংখ্যা (`0`–`9` → `০`–`৯`) ম্যাপিং। Android সোর্সে অযাচাইকৃত ৪টি কী (`KeyQ`, `KeyW`, `KeyP`, `KeyF`) `verified = false` হিসেবে সংরক্ষিত। শিফটেড সংখ্যা সারি ও ফিজিক্যাল পাংচুয়েশন কী (`[ ] \ ' ; , . /`) আনম্যাপড রাখা হয়েছে।
+- `Engines/ProvatFeri/Composer.{h,cpp}` — `UnicodeComposer.kt`-এর Rule 0–5: প্রি-কার+হসন্ত+কার → প্রি-কার+স্বরবর্ণ, ডাবল-হসন্ত `র+্+্` → `র‍্য` (`ZWJ` সহ; একক `র+্+য` রেফই থাকে), হসন্ত+কার → স্বরবর্ণ (`আ..ঔ`), `অ+া → আ`, `ে+া → ো`, `ে+ৗ → ৌ`, প্রি-কার রিঅর্ডারিং, এবং হসন্ত/ZWJ-সচেতন ও সারোগেট-সেফ ব্যাকস্পেস দৈর্ঘ্য নির্ণয়।
+- `Engines/ProvatFeri/ProvatEngine.{h,cpp}` — `IEngine` বাস্তবায়ন, নিজস্ব প্রাইভেট কম্পোজিশন বাফার, `CapsLock` শিফট-লেয়ার উল্টাবে না, `Ctrl`/`Alt`/`AltGr`/`Meta` পাস-থ্রু, `VK_BACK` (হসন্ত/ZWJ-সচেতন), `VK_ESCAPE`, `VK_SPACE` (কমিট+স্পেস), `VK_RETURN`/`VK_TAB`/নেভিগেশন বাউন্ডারি কী (বর্তমানে কমিট ও কনজিউম; বাস্তব অ্যাপ টেস্টের সময় Phase 11-এ পাস-থ্রু-উইথ-কমিট রিফাইনমেন্ট বিবেচনা করা হবে)।
+- `Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp` — কী ম্যাপিং, স্বরবর্ণ/যৌগিক কার, প্রি-কার ও Rule 0, `র‍্য`/রেফ, ব্যাকস্পেস দৈর্ঘ্য, এবং `MainController::Controller` ইন্টিগ্রেশন (`Ctrl+Alt+P`/`E` সুইচে কম্পোজিশন ফ্লাশ) টেস্ট।
+- `CMakeLists.txt`-এ `probhat_feri_engine_provat` (STATIC) এবং `provat_feri_engine_tests` (CTest) যুক্ত করা হয়েছে।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
 - [x] Phase 01 — Project Foundation
 - [x] Phase 02 — Main Controller
-- [ ] Phase 03 — Windows IME Foundation (GitHub Actions-এ `ProbhatFeriIme.dll` ও `WindowsImeCoreTests` যাচাই বাকি)
-- [ ] Phase 04 — PROBHAT FERI Engine (Android সোর্স থেকে পোর্ট করা)
+- [x] Phase 03 — Windows IME Foundation
+- [ ] Phase 04 — PROBHAT FERI Engine (GitHub Actions-এ MSVC বিল্ড ও ৪টি CTest যাচাই বাকি)
 - [ ] Phase 05 — BIJOY 52 Engine (যাচাইকৃত বিজয় ৫২ স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন)
 - [ ] Phase 06 — ENGLISH Engine
-- [ ] Phase 07 — Engine Switching ও Hotkeys (`RegisterHotKey` / TSF ইন্টিগ্রেশন)
+- [ ] Phase 07 — Engine Switching ও Hotkeys (`RegisterHotKey` / TSF ইন্টিগ্রেশন ও ইঞ্জিন ওয়্যারিং)
 - [ ] Phase 08 — Font Management (লাইসেন্স যাচাই, স্ক্যানার, সিলেক্টর, প্রিফারেন্স)
 - [ ] Phase 09 — Settings System
 - [ ] Phase 10 — User Interface
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 03)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 04)
 
-- তৈরি: `WindowsIME/InputMethodRegistration.h`, `WindowsIME/InputMethodRegistration.cpp`
-- তৈরি: `WindowsIME/EditSession.h`, `WindowsIME/EditSession.cpp`
-- তৈরি: `WindowsIME/TextStore.h`, `WindowsIME/TextStore.cpp`
-- তৈরি: `WindowsIME/CompositionManager.h`, `WindowsIME/CompositionManager.cpp`
-- তৈরি: `WindowsIME/TSFIntegration.h`, `WindowsIME/TSFIntegration.cpp`
-- তৈরি: `WindowsIME/TextService.h`, `WindowsIME/TextService.cpp`
-- তৈরি: `WindowsIME/ProbhatFeriIme.def`
-- তৈরি: `Tests/IntegrationTests/WindowsImeCoreTests.cpp`
-- অপসারণ: `WindowsIME/.gitkeep`
+- তৈরি: `Engines/ProvatFeri/ProvatConfig.h`, `Engines/ProvatFeri/ProvatConfig.cpp`
+- তৈরি: `Engines/ProvatFeri/KeyMapping.h`, `Engines/ProvatFeri/KeyMapping.cpp`
+- তৈরি: `Engines/ProvatFeri/Composer.h`, `Engines/ProvatFeri/Composer.cpp`
+- তৈরি: `Engines/ProvatFeri/ProvatEngine.h`, `Engines/ProvatFeri/ProvatEngine.cpp`
+- তৈরি: `Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp`
+- অপসারণ: `Engines/ProvatFeri/.gitkeep`, `Tests/ProvatFeriTests/.gitkeep`
 - আপডেট: `CMakeLists.txt`
 - আপডেট: `docs/PROJECT_STATUS.md`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01 ও Phase 02 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
-- **Phase 03 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
+- **Phase 01, Phase 02 ও Phase 03 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
+- **Phase 04 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
   - `FoundationInterfaceTests`: পাস (`0 failures`)
   - `MainControllerTests`: পাস (`0 failures`)
   - `WindowsImeCoreTests`: পাস (`0 failures`)
-- **Phase 03 Windows `ProbhatFeriIme.dll` (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0):**
-  - `ProbhatFeriIme.dll` প্রথম চেষ্টাতেই কোনো warning/error ছাড়াই সফলভাবে কম্পাইল ও লিংক হয়েছে (`[15/20] Linking CXX shared library ProbhatFeriIme.dll`)।
-  - `windows_ime_core_tests.exe`-এ `EditSession::Request` সংক্রান্ত ১টি `LNK2019` লিংক এরর পাওয়া গিয়েছিল; `CMakeLists.txt`-এ `WIN32`-এর অধীনে `WindowsIME/EditSession.cpp`-কে `probhat_feri_ime_core`-এ সরিয়ে সংশোধন করা হয়েছে। পুনরায় GitHub Actions চালিয়ে যাচাই বাকি।
+  - `ProvatFeriEngineTests`: পাস (`0 failures`)
+- **Phase 04 Windows GitHub Actions (`MSVC` + `CTest`):** যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. এই কনটেইনারে Windows SDK ও MSVC নেই — তাই COM/TSF ফাইলগুলো (`EditSession`, `InputMethodRegistration`, `TextService` এবং `TextStore`/`CompositionManager`-এর `#ifdef _WIN32` অংশ) প্রকৃত `windows-latest` রানারে প্রথমবার যাচাই করতে হবে।
-2. Notepad/Word/Browser-এ প্রকৃত টাইপিং পরীক্ষা Phase 04–06 (তিনটি ইঞ্জিন) ও Phase 12 (রেজিস্ট্রেশন/ইনস্টলার) ছাড়া সম্ভব নয়।
-3. Phase 05-এর আগে যাচাইকৃত Bijoy 52 লেআউট স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন।
-4. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
+1. এই কনটেইনারে Windows SDK ও MSVC নেই — Phase 04-এর প্রকৃত MSVC কম্পাইলেশন ও CTest যাচাই GitHub Actions (`windows-latest`) রানারে করতে হবে।
+2. Android সোর্স অনুযায়ী ৪টি অক্ষর কী (`KeyQ`, `KeyW`, `KeyP`, `KeyF`) এখনো পর্যালোচনাধীন (`verified = false`), এবং শিফটেড সংখ্যা সারি ও পাংচুয়েশন কী (`[ ] \ ' ; , . /`) আনম্যাপড।
+3. `VK_RETURN`, `VK_TAB` ও নেভিগেশন কীগুলো বর্তমানে কম্পোজিশন কমিট করে `consumed = true` ফেরত দেয়; বাস্তব অ্যাপ টেস্টের সময় (Phase 11) প্রয়োজন হলে পাস-থ্রু-উইথ-কমিট আচরণ রিফাইন করা হবে।
+4. Phase 05-এর আগে যাচাইকৃত **Bijoy 52** লেআউট স্পেসিফিকেশন ও অনুমোদিত এনকোডিং রেফারেন্স প্রয়োজন।
+5. Phase 07-এ তিনটি ইঞ্জিনকে `TextService`/`TSFIntegration`-এ সম্পূর্ণ সংযুক্ত করা হবে।
+6. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 03 (`ProbhatFeriIme.dll` এবং ৩টি CTest স্যুট) সফল হলে **Phase 04 — PROBHAT FERI Engine** (বিদ্যমান Android সোর্স `app/src/main/java/com/alpha10/probhatferi/` গভীরভাবে পড়ে C++20-এ পোর্ট করা) শুরু করা হবে।
+GitHub Actions-এ Phase 04 (`probhat_feri_engine_provat` এবং ৪টি CTest স্যুট) সফল হলে **Phase 05 — BIJOY 52 Engine** শুরু করা হবে। Phase 05 শুরুর আগে যাচাইকৃত Bijoy 52 কী ম্যাপিং স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রদান করা প্রয়োজন।
