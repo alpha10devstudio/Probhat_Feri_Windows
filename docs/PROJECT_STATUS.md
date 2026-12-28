@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 02 — Main Controller (Linux GCC-তে কোড ও টেস্ট সম্পন্ন; Windows MSVC/GitHub Actions যাচাই বাকি)**
+**Phase 03 — Windows IME Foundation (Linux GCC কোর টেস্ট সম্পন্ন; Windows MSVC/`ProbhatFeriIme.dll` যাচাই বাকি)**
 
-Phase 01 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে। Phase 02-এর কেন্দ্রীয় `MainController` মডিউল (`StateManager`, `EngineManager`, `HotkeyManager`, `InputRouter`, `Controller`), `CMakeLists.txt` টার্গেট এবং `MainControllerTests.cpp` সম্পন্ন হয়েছে।
+Phase 01 ও Phase 02 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে। Phase 03-এর সম্পূর্ণ Windows TSF COM স্তর (`TextService`, `TSFIntegration`, `CompositionManager`, `TextStore`, `EditSession`, `InputMethodRegistration`, `ProbhatFeriIme.def`) এবং `WindowsImeCoreTests.cpp` সম্পন্ন হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -21,24 +21,29 @@ Phase 01 প্রজেক্ট মালিকের মাধ্যমে Wi
 - Android APK ওয়ার্কফ্লো নিষ্ক্রিয় ও Windows বিল্ড ওয়ার্কফ্লো তৈরি।
 
 ### Phase 01 — Project Foundation (সম্পন্ন ও যাচাইকৃত)
-- অনুমোদিত ফোল্ডার কাঠামো তৈরি।
-- `CMakeLists.txt`, `README.md`, `Configuration/*.json`, `Shared/*.h` (৬টি ইন্টারফেস হেডার) এবং `FoundationInterfaceTests.cpp`।
-- Windows GitHub Actions বিল্ড সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+- অনুমোদিত ফোল্ডার কাঠামো, `CMakeLists.txt`, `README.md`, `Configuration/*.json`, `Shared/*.h`, `FoundationInterfaceTests.cpp`।
+- Windows GitHub Actions বিল্ড ও টেস্ট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 02 — Main Controller (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
-- `MainController/StateManager.{h,cpp}` — কন্ট্রোলার স্টেট, একক সক্রিয় ইঞ্জিন আইডি, প্রতি-ইঞ্জিন স্টেট, সুইচ গার্ড ও পরিবর্তন কলব্যাক।
-- `MainController/EngineManager.{h,cpp}` — `IEngine` মালিকানা, নাল/ডুপ্লিকেট প্রতিরোধ, `InitializeAll`, নিরাপদ রিসেট।
-- `MainController/HotkeyManager.{h,cpp}` — ডিফল্ট শর্টকাট (`Ctrl+Alt+P`, `Ctrl+Alt+B`, `Ctrl+Alt+E`), কনফ্লিক্ট ও ডুপ্লিকেট প্রতিরোধ, নীরব পরিবর্তন নিষিদ্ধ, AltGr সুরক্ষা, `CapsLock`/`NumLock` উপেক্ষা, কি-রিপিট/KeyUp উপেক্ষা এবং Phase 07-এর জন্য `IHotkeyBackend` হুক।
-- `MainController/InputRouter.{h,cpp}` — হটকি চেক ও কেবল একক সক্রিয় ইঞ্জিনে ইনপুট রাউটিং।
-- `MainController/Controller.{h,cpp}` — কেন্দ্রীয় অর্কেস্ট্রেটর, নিরাপদ ইঞ্জিন সুইচ (কম্পোজিশন ফ্লাশ → পূর্ববর্তী ডিঅ্যাক্টিভেট → নতুন অ্যাক্টিভেট), রি-এন্ট্র্যান্সি গার্ড, অ্যাক্টিভেশন ব্যর্থতায় নিরাপদ রিকভারি, `Suspend`/`Resume`/`Shutdown`।
-- `CMakeLists.txt`-এ `probhat_feri_main_controller` স্ট্যাটিক লাইব্রেরি ও `main_controller_tests` CTest টার্গেট যুক্ত করা হয়েছে।
-- `Tests/IntegrationTests/MainControllerTests.cpp` তৈরি করা হয়েছে।
+### Phase 02 — Main Controller (সম্পন্ন ও যাচাইকৃত)
+- `MainController/{StateManager,EngineManager,HotkeyManager,InputRouter,Controller}.{h,cpp}` এবং `MainControllerTests.cpp`।
+- Windows GitHub Actions বিল্ড ও টেস্ট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 03 — Windows IME Foundation (কোড ও GCC কোর টেস্ট সম্পন্ন; Windows DLL বিল্ড যাচাই বাকি)
+- `WindowsIME/InputMethodRegistration.{h,cpp}` — PROBHAT FERI-এর নিজস্ব CLSID/Profile GUID, COM `InprocServer32` এবং TSF `ITfInputProcessorProfiles` + `ITfCategoryMgr` রেজিস্ট্রেশন/আনরেজিস্ট্রেশন।
+- `WindowsIME/EditSession.{h,cpp}` — `ITfEditSession` COM র‍্যাপার, থ্রেড-সেফ রেফকাউন্টিং ও `EditSession::Request` হেল্পার।
+- `WindowsIME/TextStore.{h,cpp}` — `ITfContext` সিলেকশন, টেক্সট ইনসার্ট, কার্সারের আগের টেক্সট রিড/রিপ্লেস, কার্সার পজিশনিং এবং OS-নিরপেক্ষ `ClampCaretOffset`।
+- `WindowsIME/CompositionManager.{h,cpp}` — `ITfComposition` লাইফসাইকেল (`StartOrUpdate`, `Commit`, `Cancel`, `OnCompositionTerminated`) এবং OS-নিরপেক্ষ `CompositionState`।
+- `WindowsIME/TSFIntegration.{h,cpp}` — `KeySnapshot` → `InputEvent` (AltGr ও আন্তর্জাতিক লেআউট সুরক্ষাসহ), নন-মিউটেটিং `ShouldEatKey`, `MainController::Controller`-এর সাথে সংযোগ ও এডিট-সেশন ডিসপ্যাচ।
+- `WindowsIME/TextService.{h,cpp}` — COM `TextService` (`ITfTextInputProcessorEx`, `ITfThreadMgrEventSink`, `ITfKeyEventSink`, `ITfCompositionSink`), `IClassFactory`, `DllMain`, `DllGetClassObject`, `DllCanUnloadNow`, `DllRegisterServer`, `DllUnregisterServer`।
+- `WindowsIME/ProbhatFeriIme.def` — COM DLL এক্সপোর্ট তালিকা।
+- `CMakeLists.txt`-এ `probhat_feri_ime_core` (STATIC), `WIN32`-এ `probhat_feri_ime` (SHARED → `ProbhatFeriIme.dll`), এবং `windows_ime_core_tests` যুক্ত করা হয়েছে।
+- `Tests/IntegrationTests/WindowsImeCoreTests.cpp` তৈরি করা হয়েছে।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
 - [x] Phase 01 — Project Foundation
-- [ ] Phase 02 — Main Controller (Windows GitHub Actions-এ MSVC/CTest যাচাই বাকি)
-- [ ] Phase 03 — Windows IME Foundation (TSF COM, `TextService`, `TextStore`, `EditSession`, `CompositionManager`, রেজিস্ট্রেশন)
+- [x] Phase 02 — Main Controller
+- [ ] Phase 03 — Windows IME Foundation (GitHub Actions-এ `ProbhatFeriIme.dll` ও `WindowsImeCoreTests` যাচাই বাকি)
 - [ ] Phase 04 — PROBHAT FERI Engine (Android সোর্স থেকে পোর্ট করা)
 - [ ] Phase 05 — BIJOY 52 Engine (যাচাইকৃত বিজয় ৫২ স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন)
 - [ ] Phase 06 — ENGLISH Engine
@@ -49,32 +54,36 @@ Phase 01 প্রজেক্ট মালিকের মাধ্যমে Wi
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 02)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 03)
 
-- তৈরি: `MainController/StateManager.h`, `MainController/StateManager.cpp`
-- তৈরি: `MainController/EngineManager.h`, `MainController/EngineManager.cpp`
-- তৈরি: `MainController/HotkeyManager.h`, `MainController/HotkeyManager.cpp`
-- তৈরি: `MainController/InputRouter.h`, `MainController/InputRouter.cpp`
-- তৈরি: `MainController/Controller.h`, `MainController/Controller.cpp`
-- তৈরি: `Tests/IntegrationTests/MainControllerTests.cpp`
-- অপসারণ: `MainController/.gitkeep`
+- তৈরি: `WindowsIME/InputMethodRegistration.h`, `WindowsIME/InputMethodRegistration.cpp`
+- তৈরি: `WindowsIME/EditSession.h`, `WindowsIME/EditSession.cpp`
+- তৈরি: `WindowsIME/TextStore.h`, `WindowsIME/TextStore.cpp`
+- তৈরি: `WindowsIME/CompositionManager.h`, `WindowsIME/CompositionManager.cpp`
+- তৈরি: `WindowsIME/TSFIntegration.h`, `WindowsIME/TSFIntegration.cpp`
+- তৈরি: `WindowsIME/TextService.h`, `WindowsIME/TextService.cpp`
+- তৈরি: `WindowsIME/ProbhatFeriIme.def`
+- তৈরি: `Tests/IntegrationTests/WindowsImeCoreTests.cpp`
+- অপসারণ: `WindowsIME/.gitkeep`
 - আপডেট: `CMakeLists.txt`
 - আপডেট: `docs/PROJECT_STATUS.md`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
-- **Phase 02 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
-  - `FoundationInterfaceTests`: পাস (`0 failures`)।
-  - `MainControllerTests`: পাস (`0 failures`)।
-- **Phase 02 Windows CMake / MSVC বিল্ড:** এই Linux কনটেইনারে MSVC না থাকায় এখনো রান করা হয়নি; GitHub Actions-এ পুশ করে যাচাই করতে হবে।
+- **Phase 01 ও Phase 02 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+- **Phase 03 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
+  - `FoundationInterfaceTests`: পাস (`0 failures`)
+  - `MainControllerTests`: পাস (`0 failures`)
+  - `WindowsImeCoreTests`: পাস (`0 failures`)
+- **Phase 03 Windows `ProbhatFeriIme.dll` (TSF COM + MSVC):** এই Linux কনটেইনারে Windows SDK/MSVC না থাকায় এখনো কম্পাইল হয়নি; GitHub Actions-এ পুশ করে যাচাই করতে হবে।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. এই কনটেইনারে CMake, MSVC (`cl.exe`), এবং Windows SDK নেই।
-2. Phase 05-এর আগে যাচাইকৃত Bijoy 52 লেআউট স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন।
-3. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
+1. এই কনটেইনারে Windows SDK ও MSVC নেই — তাই COM/TSF ফাইলগুলো (`EditSession`, `InputMethodRegistration`, `TextService` এবং `TextStore`/`CompositionManager`-এর `#ifdef _WIN32` অংশ) প্রকৃত `windows-latest` রানারে প্রথমবার যাচাই করতে হবে।
+2. Notepad/Word/Browser-এ প্রকৃত টাইপিং পরীক্ষা Phase 04–06 (তিনটি ইঞ্জিন) ও Phase 12 (রেজিস্ট্রেশন/ইনস্টলার) ছাড়া সম্ভব নয়।
+3. Phase 05-এর আগে যাচাইকৃত Bijoy 52 লেআউট স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন।
+4. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 02 বিল্ড ও `MainControllerTests` সফল হলে **Phase 03 — Windows IME Foundation** (TSF COM, `TextService`, `TSFIntegration`, `CompositionManager`, `TextStore`, `EditSession`, `InputMethodRegistration`) শুরু করা হবে।
+GitHub Actions-এ Phase 03 (`ProbhatFeriIme.dll` এবং ৩টি CTest স্যুট) সফল হলে **Phase 04 — PROBHAT FERI Engine** (বিদ্যমান Android সোর্স `app/src/main/java/com/alpha10/probhatferi/` গভীরভাবে পড়ে C++20-এ পোর্ট করা) শুরু করা হবে।

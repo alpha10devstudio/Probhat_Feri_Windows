@@ -85,8 +85,45 @@ target_link_libraries(probhat_feri_main_controller PUBLIC
 )
 
 # ---------------------------------------------------------------------------
+# Phase 03: Windows IME Foundation
+#   - probhat_feri_ime_core: portable key/caret/composition bridge helpers
+#   - probhat_feri_ime: real Windows TSF COM DLL (WIN32 only)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_ime_core STATIC
+    WindowsIME/TextStore.cpp
+    WindowsIME/CompositionManager.cpp
+    WindowsIME/TSFIntegration.cpp
+)
+target_include_directories(probhat_feri_ime_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/WindowsIME"
+)
+target_link_libraries(probhat_feri_ime_core PUBLIC
+    probhat_feri_main_controller
+)
+
+if(WIN32)
+    add_library(probhat_feri_ime SHARED
+        WindowsIME/EditSession.cpp
+        WindowsIME/InputMethodRegistration.cpp
+        WindowsIME/TextService.cpp
+        WindowsIME/ProbhatFeriIme.def
+    )
+    set_target_properties(probhat_feri_ime PROPERTIES
+        OUTPUT_NAME "ProbhatFeriIme"
+    )
+    target_link_libraries(probhat_feri_ime PRIVATE
+        probhat_feri_ime_core
+        probhat_feri_main_controller
+        ole32
+        oleaut32
+        advapi32
+        user32
+        uuid
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 03: WindowsIME/ (TSF COM DLL - WIN32 only)
 #   Phase 04: Engines/ProvatFeri/
 #   Phase 05: Engines/Bijoy52/
 #   Phase 06: Engines/English/
@@ -124,5 +161,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME MainControllerTests
         COMMAND main_controller_tests
+    )
+
+    add_executable(windows_ime_core_tests
+        Tests/IntegrationTests/WindowsImeCoreTests.cpp
+    )
+    target_link_libraries(windows_ime_core_tests PRIVATE
+        probhat_feri_ime_core
+    )
+
+    add_test(
+        NAME WindowsImeCoreTests
+        COMMAND windows_ime_core_tests
     )
 endif()
