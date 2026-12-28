@@ -81,7 +81,8 @@
 
 - **Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):** `FoundationInterfaceTests.cpp` সফলভাবে কম্পাইল হয়েছে (কোনো warning/error নেই) এবং টেস্ট পাস করেছে (`FoundationInterfaceTests passed (0 failures).`)।
 - **JSON কনফিগ যাচাই (`python3 json.load`):** তিনটি কনফিগ ফাইলই বৈধ (`JSON_CONFIGS_VALID`)।
-- **Windows CMake / MSVC বিল্ড:** এই Linux কনটেইনারে CMake ও MSVC না থাকায় এখনো রান করে পরীক্ষা করা হয়নি। GitHub Actions (`windows-build.yml`) অথবা Windows কম্পিউটারে যাচাই করতে হবে।
+- **Windows GitHub Actions প্রথম রান:** হার্ডকোড করা `-G "Visual Studio 17 2022"` জেনারেটর `windows-latest` রানারে খুঁজে না পাওয়ায় কনফিগার ধাপ ব্যর্থ হয়েছিল (`exit code 1`)।
+- **সংশোধন প্রয়োগ করা হয়েছে:** `.github/workflows/windows-build.yml`-এ `ilammy/msvc-dev-cmd@v1`-এর সাথে `Ninja` জেনারেটর (`-DCMAKE_CXX_COMPILER=cl`) এবং ফলব্যাক হিসেবে `vswhere` অটো-ডিটেকশন (`Visual Studio 18 2026` / `17 2022` / `16 2019` / `NMake Makefiles`) যুক্ত করা হয়েছে। পুনরায় GitHub Actions চালিয়ে যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 

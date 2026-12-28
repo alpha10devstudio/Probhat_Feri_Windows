@@ -39,7 +39,6 @@ permissions:
 env:
   BUILD_TYPE: Release
   BUILD_DIR: build
-  CMAKE_GENERATOR: Visual Studio 17 2022
   TARGET_ARCH: x64
 
 jobs:
@@ -82,28 +81,72 @@ jobs:
           }
 
       - name: Configure CMake (C++20 / MSVC / Windows SDK)
+        id: configure
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
-          cmake -S . -B "${{ env.BUILD_DIR }}" `
-            -G "${{ env.CMAKE_GENERATOR }}" `
-            -A "${{ env.TARGET_ARCH }}" `
-            -DCMAKE_CXX_STANDARD=20 `
-            -DCMAKE_CXX_STANDARD_REQUIRED=ON `
-            -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+          if (Get-Command ninja -ErrorAction SilentlyContinue) {
+            Write-Host "Using generator: Ninja (with MSVC cl.exe)"
+            "multi_config=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            cmake -S . -B "${{ env.BUILD_DIR }}" `
+              -G "Ninja" `
+              -DCMAKE_CXX_COMPILER=cl `
+              -DCMAKE_CXX_STANDARD=20 `
+              -DCMAKE_CXX_STANDARD_REQUIRED=ON `
+              -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+          } else {
+            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+            $vsMajor = $null
+            if (Test-Path $vswhere) {
+              $ver = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
+              if ($ver) { $vsMajor = [int]($ver.Split('.')[0]) }
+            }
+            $generator = switch ($vsMajor) {
+              18 { "Visual Studio 18 2026" }
+              17 { "Visual Studio 17 2022" }
+              16 { "Visual Studio 16 2019" }
+              default { $null }
+            }
+            if ($generator) {
+              Write-Host "Using auto-detected generator: $generator"
+              "multi_config=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              cmake -S . -B "${{ env.BUILD_DIR }}" `
+                -G "$generator" `
+                -A "${{ env.TARGET_ARCH }}" `
+                -DCMAKE_CXX_STANDARD=20 `
+                -DCMAKE_CXX_STANDARD_REQUIRED=ON
+            } else {
+              Write-Host "Using generator: NMake Makefiles (with MSVC cl.exe)"
+              "multi_config=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+              cmake -S . -B "${{ env.BUILD_DIR }}" `
+                -G "NMake Makefiles" `
+                -DCMAKE_CXX_COMPILER=cl `
+                -DCMAKE_CXX_STANDARD=20 `
+                -DCMAKE_CXX_STANDARD_REQUIRED=ON `
+                -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+            }
+          }
 
       - name: Build project
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
-          cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --parallel
+          if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
+            cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --parallel
+          } else {
+            cmake --build "${{ env.BUILD_DIR }}" --parallel
+          }
 
       - name: Run unit tests (CTest)
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
           if (Test-Path "${{ env.BUILD_DIR }}/CTestTestfile.cmake") {
-            ctest --test-dir "${{ env.BUILD_DIR }}" -C "${{ env.BUILD_TYPE }}" --output-on-failure
+            if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
+              ctest --test-dir "${{ env.BUILD_DIR }}" -C "${{ env.BUILD_TYPE }}" --output-on-failure
+            } else {
+              ctest --test-dir "${{ env.BUILD_DIR }}" --output-on-failure
+            }
           } else {
             Write-Host "No CTest targets configured yet."
           }
