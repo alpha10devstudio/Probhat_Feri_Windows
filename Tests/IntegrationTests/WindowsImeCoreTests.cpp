@@ -135,6 +135,10 @@ void TestTSFIntegrationKeyFiltering() {
 
     TSFIntegration integration;
     Expect(integration.Initialize().IsOk(), "TSFIntegration initializes cleanly");
+    Expect(integration.GetActiveEngineId() == EngineId::English,
+           "Default active engine on TSFIntegration::Initialize is English");
+    Expect(integration.GetController().GetEngineManager().GetEngineCount() == 3u,
+           "All three real engines are registered by TSFIntegration::Initialize");
 
     // Ctrl + Alt + P/B/E hotkeys should be eaten (non-mutating ShouldEatKey).
     KeySnapshot ctrlAltP;
@@ -152,20 +156,17 @@ void TestTSFIntegrationKeyFiltering() {
     Expect(!integration.ShouldEatKey(BuildInputEvent(altGrP)),
            "ShouldEatKey ignores AltGr+P");
 
-    // Without an active engine, normal typing keys pass through untouched.
+    // When English is active in native pass-through mode, normal typing keys pass through.
     KeySnapshot letterA;
     letterA.virtualKey = 0x41u;
     Expect(!integration.ShouldEatKey(BuildInputEvent(letterA)),
-           "ShouldEatKey passes through typing key when no engine is active");
+           "ShouldEatKey passes through typing key in English pass-through mode");
 
-    // Register & activate a probe engine -> typing key is eaten, Ctrl+C passes through.
-    Expect(integration.GetController().RegisterEngine(
-               std::make_unique<ProbeEngine>(EngineId::English)).IsOk(),
-           "Register probe engine on TSFIntegration controller");
-    Expect(integration.GetController().SwitchEngine(EngineId::English).IsOk(),
-           "Activate probe engine");
+    // Switch to PROBHAT FERI -> typing key is eaten, Ctrl+C passes through.
+    Expect(integration.GetController().SwitchEngine(EngineId::ProvatFeri).IsOk(),
+           "Switch to ProvatFeri");
     Expect(integration.ShouldEatKey(BuildInputEvent(letterA)),
-           "ShouldEatKey returns true for typing key when an engine is active");
+           "ShouldEatKey returns true for typing key when ProvatFeri is active");
 
     KeySnapshot ctrlC;
     ctrlC.virtualKey = 0x43u;

@@ -32,9 +32,12 @@ public:
     void SetBackend(IHotkeyBackend* backend) noexcept;
 
     [[nodiscard]] static std::vector<HotkeyBinding> GetDefaultBindings();
+    [[nodiscard]] static HotkeyBinding GetDefaultBinding(EngineId targetEngine);
     Status RegisterDefaultBindings();
+    Status ResetToDefaultBindings();
 
     Status RegisterBinding(const HotkeyBinding& binding);
+    Status RebindHotkey(const HotkeyBinding& newBinding);
     Status UnregisterBinding(EngineId targetEngine);
     void Clear();
 

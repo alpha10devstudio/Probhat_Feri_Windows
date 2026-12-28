@@ -19,6 +19,15 @@ std::vector<HotkeyBinding> HotkeyManager::GetDefaultBindings() {
     };
 }
 
+HotkeyBinding HotkeyManager::GetDefaultBinding(EngineId targetEngine) {
+    for (const auto& binding : GetDefaultBindings()) {
+        if (binding.targetEngine == targetEngine) {
+            return binding;
+        }
+    }
+    return HotkeyBinding{};
+}
+
 Status HotkeyManager::RegisterDefaultBindings() {
     const auto defaults = GetDefaultBindings();
     for (const auto& binding : defaults) {
@@ -28,6 +37,11 @@ Status HotkeyManager::RegisterDefaultBindings() {
         }
     }
     return Status::Ok();
+}
+
+Status HotkeyManager::ResetToDefaultBindings() {
+    Clear();
+    return RegisterDefaultBindings();
 }
 
 Status HotkeyManager::RegisterBinding(const HotkeyBinding& binding) {
@@ -61,6 +75,50 @@ Status HotkeyManager::RegisterBinding(const HotkeyBinding& binding) {
     }
 
     bindings_.emplace(binding.targetEngine, binding);
+    return Status::Ok();
+}
+
+Status HotkeyManager::RebindHotkey(const HotkeyBinding& newBinding) {
+    if (!newBinding.IsValid()) {
+        return Status::MakeError(
+            StatusCode::InvalidArgument, "Hotkey binding requires a valid engine and virtual key.");
+    }
+
+    for (const auto& [existingEngine, existingBinding] : bindings_) {
+        if (existingEngine != newBinding.targetEngine && SameChord(existingBinding, newBinding)) {
+            return Status::MakeError(
+                StatusCode::Conflict,
+                "Hotkey '" + newBinding.displayText + "' is already assigned to " +
+                    std::string(EngineIdToEnglishName(existingEngine)) + ".");
+        }
+    }
+
+    const auto existingIt = bindings_.find(newBinding.targetEngine);
+    if (existingIt != bindings_.end() && SameChord(existingIt->second, newBinding)) {
+        existingIt->second.displayText = newBinding.displayText;
+        return Status::Ok();
+    }
+
+    // Unregister previous binding for this engine before registering the replacement,
+    // and roll back cleanly if the new OS shortcut is occupied or fails.
+    if (backend_ != nullptr) {
+        const bool hadPrevious = (existingIt != bindings_.end());
+        HotkeyBinding previousBinding{};
+        if (hadPrevious) {
+            previousBinding = existingIt->second;
+            backend_->UnregisterSystemHotkey(newBinding.targetEngine);
+        }
+
+        const Status backendStatus = backend_->RegisterSystemHotkey(newBinding);
+        if (!backendStatus.IsOk()) {
+            if (hadPrevious) {
+                (void)backend_->RegisterSystemHotkey(previousBinding);
+            }
+            return backendStatus;
+        }
+    }
+
+    bindings_[newBinding.targetEngine] = newBinding;
     return Status::Ok();
 }
 

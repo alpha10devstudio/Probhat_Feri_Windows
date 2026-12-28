@@ -47,11 +47,17 @@ public:
     TSFIntegration(const TSFIntegration&) = delete;
     TSFIntegration& operator=(const TSFIntegration&) = delete;
 
-    Status Initialize();
+    // Initializes controller, registers all three independent engines when requested,
+    // registers default hotkeys (Ctrl+Alt+P/B/E), and activates initialEngine.
+    Status Initialize(EngineId initialEngine = EngineId::English,
+                      bool registerDefaultEngines = true);
     void Shutdown();
 
     // Non-mutating key check used by ITfKeyEventSink::OnTestKeyDown.
     [[nodiscard]] bool ShouldEatKey(const InputEvent& input) const noexcept;
+
+    [[nodiscard]] EngineId GetActiveEngineId() const noexcept;
+    [[nodiscard]] std::u16string_view GetActiveEngineDisplayNameUtf16() const noexcept;
 
     [[nodiscard]] Controller& GetController() noexcept;
     [[nodiscard]] const Controller& GetController() const noexcept;
@@ -75,6 +81,17 @@ public:
     HRESULT FlushPendingComposition(ITfContext* context,
                                     TfClientId clientId,
                                     CompositionFlushMode mode);
+
+    HRESULT SwitchEngineWithFlush(ITfContext* context,
+                                  TfClientId clientId,
+                                  EngineId targetEngine,
+                                  CompositionFlushMode flushMode = CompositionFlushMode::Commit);
+
+    HRESULT HandlePreservedKey(ITfContext* context,
+                               TfClientId clientId,
+                               EngineId targetEngine,
+                               bool altGrDown,
+                               BOOL* outEaten);
 
     void OnCompositionTerminated(ITfComposition* terminated) noexcept;
     void ResetLocalComposition() noexcept;

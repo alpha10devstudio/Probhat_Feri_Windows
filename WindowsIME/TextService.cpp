@@ -93,6 +93,21 @@ private:
 
 namespace probhat_feri::ime {
 
+// {4A9C1E7D-8B25-4F31-9E04-6C7D2B1F5A83}
+const GUID GUID_PreservedKey_ProvatFeri = {
+    0x4a9c1e7d, 0x8b25, 0x4f31, {0x9e, 0x04, 0x6c, 0x7d, 0x2b, 0x1f, 0x5a, 0x83}
+};
+
+// {8F3E2D1A-6C49-4B78-A215-3E9F0C8D4B72}
+const GUID GUID_PreservedKey_Bijoy52 = {
+    0x8f3e2d1a, 0x6c49, 0x4b78, {0xa2, 0x15, 0x3e, 0x9f, 0x0c, 0x8d, 0x4b, 0x72}
+};
+
+// {C1D75A4E-2E93-4D62-B801-7F4A9E3C2D65}
+const GUID GUID_PreservedKey_English = {
+    0xc1d75a4e, 0x2e93, 0x4d62, {0xb8, 0x01, 0x7f, 0x4a, 0x9e, 0x3c, 0x2d, 0x65}
+};
+
 void IncrementDllRefCount() noexcept {
     InterlockedIncrement(&g_dllRefCount);
 }
@@ -191,6 +206,7 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* ptim, TfClientId tid, DWORD d
         return hr;
     }
 
+    PreserveEngineHotkeys();
     return S_OK;
 }
 
@@ -208,6 +224,7 @@ STDMETHODIMP TextService::Deactivate() {
         integration_.ResetLocalComposition();
     }
 
+    UnpreserveEngineHotkeys();
     UnadviseKeyEventSink();
     UnadviseThreadMgrSink();
     integration_.Shutdown();
@@ -287,6 +304,83 @@ void TextService::UnadviseKeyEventSink() noexcept {
     SafeRelease(keystrokeMgr);
 }
 
+bool TextService::IsAltGrPressedNow() noexcept {
+    const bool leftCtrl = (GetKeyState(VK_LCONTROL) & 0x8000) != 0;
+    const bool rightCtrl = (GetKeyState(VK_RCONTROL) & 0x8000) != 0;
+    const bool leftAlt = (GetKeyState(VK_LMENU) & 0x8000) != 0;
+    const bool rightAlt = (GetKeyState(VK_RMENU) & 0x8000) != 0;
+    return leftCtrl && rightAlt && !rightCtrl && !leftAlt;
+}
+
+void TextService::PreserveEngineHotkeys() noexcept {
+    if (threadMgr_ == nullptr || clientId_ == TF_CLIENTID_NULL) {
+        return;
+    }
+
+    ITfKeystrokeMgr* keystrokeMgr = nullptr;
+    if (FAILED(threadMgr_->QueryInterface(
+            IID_ITfKeystrokeMgr, reinterpret_cast<void**>(&keystrokeMgr))) ||
+        keystrokeMgr == nullptr) {
+        SafeRelease(keystrokeMgr);
+        return;
+    }
+
+    const UINT defaultMods = TF_MOD_CONTROL | TF_MOD_ALT;
+    const TF_PRESERVEDKEY pkProvat = {HotkeyManager::kVirtualKeyP, defaultMods};
+    const TF_PRESERVEDKEY pkBijoy = {HotkeyManager::kVirtualKeyB, defaultMods};
+    const TF_PRESERVEDKEY pkEnglish = {HotkeyManager::kVirtualKeyE, defaultMods};
+
+    const WCHAR descProvat[] = L"PROBHAT FERI (Ctrl + Alt + P)";
+    const WCHAR descBijoy[] = L"BIJOY 52 (Ctrl + Alt + B)";
+    const WCHAR descEnglish[] = L"English (Ctrl + Alt + E)";
+
+    // Do not silently remap or abort IME activation if an external app occupies a shortcut.
+    preservedProvatFeri_ = SUCCEEDED(keystrokeMgr->PreserveKey(
+        clientId_, GUID_PreservedKey_ProvatFeri, &pkProvat,
+        descProvat, static_cast<ULONG>((sizeof(descProvat) / sizeof(WCHAR)) - 1)));
+    preservedBijoy52_ = SUCCEEDED(keystrokeMgr->PreserveKey(
+        clientId_, GUID_PreservedKey_Bijoy52, &pkBijoy,
+        descBijoy, static_cast<ULONG>((sizeof(descBijoy) / sizeof(WCHAR)) - 1)));
+    preservedEnglish_ = SUCCEEDED(keystrokeMgr->PreserveKey(
+        clientId_, GUID_PreservedKey_English, &pkEnglish,
+        descEnglish, static_cast<ULONG>((sizeof(descEnglish) / sizeof(WCHAR)) - 1)));
+
+    SafeRelease(keystrokeMgr);
+}
+
+void TextService::UnpreserveEngineHotkeys() noexcept {
+    if (threadMgr_ == nullptr) {
+        preservedProvatFeri_ = false;
+        preservedBijoy52_ = false;
+        preservedEnglish_ = false;
+        return;
+    }
+
+    ITfKeystrokeMgr* keystrokeMgr = nullptr;
+    if (SUCCEEDED(threadMgr_->QueryInterface(
+            IID_ITfKeystrokeMgr, reinterpret_cast<void**>(&keystrokeMgr))) &&
+        keystrokeMgr != nullptr) {
+        const UINT defaultMods = TF_MOD_CONTROL | TF_MOD_ALT;
+        if (preservedProvatFeri_) {
+            const TF_PRESERVEDKEY pk = {HotkeyManager::kVirtualKeyP, defaultMods};
+            (void)keystrokeMgr->UnpreserveKey(GUID_PreservedKey_ProvatFeri, &pk);
+        }
+        if (preservedBijoy52_) {
+            const TF_PRESERVEDKEY pk = {HotkeyManager::kVirtualKeyB, defaultMods};
+            (void)keystrokeMgr->UnpreserveKey(GUID_PreservedKey_Bijoy52, &pk);
+        }
+        if (preservedEnglish_) {
+            const TF_PRESERVEDKEY pk = {HotkeyManager::kVirtualKeyE, defaultMods};
+            (void)keystrokeMgr->UnpreserveKey(GUID_PreservedKey_English, &pk);
+        }
+    }
+    SafeRelease(keystrokeMgr);
+
+    preservedProvatFeri_ = false;
+    preservedBijoy52_ = false;
+    preservedEnglish_ = false;
+}
+
 // ITfThreadMgrEventSink
 STDMETHODIMP TextService::OnInitDocumentMgr(ITfDocumentMgr*) {
     return S_OK;
@@ -358,12 +452,26 @@ STDMETHODIMP TextService::OnKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* pfEaten) {
     return S_OK;
 }
 
-STDMETHODIMP TextService::OnPreservedKey(ITfContext*, REFGUID, BOOL* pfEaten) {
+STDMETHODIMP TextService::OnPreservedKey(ITfContext* pic, REFGUID rguid, BOOL* pfEaten) {
     if (pfEaten == nullptr) {
         return E_INVALIDARG;
     }
     *pfEaten = FALSE;
-    return S_OK;
+
+    EngineId target = EngineId::None;
+    if (IsEqualGUID(rguid, GUID_PreservedKey_ProvatFeri)) {
+        target = EngineId::ProvatFeri;
+    } else if (IsEqualGUID(rguid, GUID_PreservedKey_Bijoy52)) {
+        target = EngineId::Bijoy52;
+    } else if (IsEqualGUID(rguid, GUID_PreservedKey_English)) {
+        target = EngineId::English;
+    }
+
+    if (target == EngineId::None) {
+        return S_OK;
+    }
+
+    return integration_.HandlePreservedKey(pic, clientId_, target, IsAltGrPressedNow(), pfEaten);
 }
 
 // ITfCompositionSink

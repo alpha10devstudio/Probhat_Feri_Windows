@@ -1,5 +1,11 @@
 #include "TSFIntegration.h"
 
+#include "BijoyEngine.h"
+#include "EnglishEngine.h"
+#include "ProvatEngine.h"
+
+#include <memory>
+
 #ifdef _WIN32
 #include "EditSession.h"
 #include "TextStore.h"
@@ -48,9 +54,33 @@ InputEvent BuildInputEvent(const KeySnapshot& snapshot) noexcept {
 
 TSFIntegration::TSFIntegration() = default;
 
-Status TSFIntegration::Initialize() {
-    // Register default hotkeys; engines will be registered in Phases 04-06.
-    return controller_.Initialize(EngineId::None, true);
+Status TSFIntegration::Initialize(EngineId initialEngine, bool registerDefaultEngines) {
+    if (registerDefaultEngines) {
+        auto& manager = controller_.GetEngineManager();
+        if (!manager.HasEngine(EngineId::ProvatFeri)) {
+            const Status s = controller_.RegisterEngine(
+                std::make_unique<provat::ProvatEngine>());
+            if (!s.IsOk()) {
+                return s;
+            }
+        }
+        if (!manager.HasEngine(EngineId::Bijoy52)) {
+            const Status s = controller_.RegisterEngine(
+                std::make_unique<bijoy::BijoyEngine>());
+            if (!s.IsOk()) {
+                return s;
+            }
+        }
+        if (!manager.HasEngine(EngineId::English)) {
+            const Status s = controller_.RegisterEngine(
+                std::make_unique<english::EnglishEngine>());
+            if (!s.IsOk()) {
+                return s;
+            }
+        }
+    }
+
+    return controller_.Initialize(initialEngine, true);
 }
 
 void TSFIntegration::Shutdown() {
@@ -71,19 +101,37 @@ bool TSFIntegration::ShouldEatKey(const InputEvent& input) const noexcept {
         return true;
     }
 
-    // Until an engine is active (Phases 04-06), pass non-hotkey keys through untouched.
     const EngineId activeId = controller_.GetActiveEngineId();
     if (activeId == EngineId::None) {
         return false;
     }
 
-    // Preserve system/application shortcut chords when not matched as IME hotkeys.
+    // Preserve system/application shortcut chords and AltGr when not matched as IME hotkeys.
     if (input.IsCtrlPressed() || input.IsAltPressed() ||
-        HasModifier(input.modifiers, ModifierFlags::Meta)) {
+        input.IsAltGrPressed() || HasModifier(input.modifiers, ModifierFlags::Meta)) {
         return false;
     }
 
+    // When English is active in native pass-through mode, let Windows handle keys verbatim.
+    if (activeId == EngineId::English) {
+        if (const IEngine* engine = controller_.GetEngineManager().FindEngine(EngineId::English);
+            engine != nullptr) {
+            const auto* englishEngine = dynamic_cast<const english::EnglishEngine*>(engine);
+            if (englishEngine != nullptr && englishEngine->GetConfig().passThroughMode) {
+                return false;
+            }
+        }
+    }
+
     return input.IsKeyDown();
+}
+
+EngineId TSFIntegration::GetActiveEngineId() const noexcept {
+    return controller_.GetActiveEngineId();
+}
+
+std::u16string_view TSFIntegration::GetActiveEngineDisplayNameUtf16() const noexcept {
+    return EngineIdToDisplayNameUtf16(controller_.GetActiveEngineId());
 }
 
 Controller& TSFIntegration::GetController() noexcept {
@@ -216,6 +264,57 @@ HRESULT TSFIntegration::FlushPendingComposition(ITfContext* context,
             ? OutputEvent::CancelCompositionEvent()
             : OutputEvent::Commit(compositionManager_.GetText());
     return ApplyOutputEvent(context, clientId, nullptr, fallback);
+}
+
+HRESULT TSFIntegration::SwitchEngineWithFlush(ITfContext* context,
+                                              TfClientId clientId,
+                                              EngineId targetEngine,
+                                              CompositionFlushMode flushMode) {
+    const SwitchResult result = controller_.SwitchEngine(targetEngine, flushMode);
+    if (!result.IsOk()) {
+        return E_FAIL;
+    }
+
+    if (context == nullptr) {
+        compositionManager_.ReleaseLocal();
+        return S_OK;
+    }
+
+    if (result.hadPendingComposition && result.flushOutput.consumed) {
+        return ApplyOutputEvent(context, clientId, nullptr, result.flushOutput);
+    }
+
+    if (compositionManager_.IsComposing()) {
+        const OutputEvent fallback =
+            (flushMode == CompositionFlushMode::Cancel)
+                ? OutputEvent::CancelCompositionEvent()
+                : OutputEvent::Commit(compositionManager_.GetText());
+        return ApplyOutputEvent(context, clientId, nullptr, fallback);
+    }
+
+    return S_OK;
+}
+
+HRESULT TSFIntegration::HandlePreservedKey(ITfContext* context,
+                                           TfClientId clientId,
+                                           EngineId targetEngine,
+                                           bool altGrDown,
+                                           BOOL* outEaten) {
+    if (outEaten != nullptr) {
+        *outEaten = FALSE;
+    }
+
+    // Never treat AltGr combinations as engine-switching hotkeys.
+    if (altGrDown || targetEngine == EngineId::None) {
+        return S_OK;
+    }
+
+    const HRESULT hr = SwitchEngineWithFlush(
+        context, clientId, targetEngine, controller_.GetDefaultFlushMode());
+    if (outEaten != nullptr) {
+        *outEaten = SUCCEEDED(hr) ? TRUE : FALSE;
+    }
+    return hr;
 }
 
 void TSFIntegration::OnCompositionTerminated(ITfComposition* terminated) noexcept {

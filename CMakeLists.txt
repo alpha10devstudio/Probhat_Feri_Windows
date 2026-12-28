@@ -85,47 +85,6 @@ target_link_libraries(probhat_feri_main_controller PUBLIC
 )
 
 # ---------------------------------------------------------------------------
-# Phase 03: Windows IME Foundation
-#   - probhat_feri_ime_core: portable key/caret/composition bridge helpers
-#   - probhat_feri_ime: real Windows TSF COM DLL (WIN32 only)
-# ---------------------------------------------------------------------------
-add_library(probhat_feri_ime_core STATIC
-    WindowsIME/TextStore.cpp
-    WindowsIME/CompositionManager.cpp
-    WindowsIME/TSFIntegration.cpp
-)
-target_include_directories(probhat_feri_ime_core PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/WindowsIME"
-)
-target_link_libraries(probhat_feri_ime_core PUBLIC
-    probhat_feri_main_controller
-)
-
-if(WIN32)
-    target_sources(probhat_feri_ime_core PRIVATE
-        WindowsIME/EditSession.cpp
-    )
-
-    add_library(probhat_feri_ime SHARED
-        WindowsIME/InputMethodRegistration.cpp
-        WindowsIME/TextService.cpp
-        WindowsIME/ProbhatFeriIme.def
-    )
-    set_target_properties(probhat_feri_ime PROPERTIES
-        OUTPUT_NAME "ProbhatFeriIme"
-    )
-    target_link_libraries(probhat_feri_ime PRIVATE
-        probhat_feri_ime_core
-        probhat_feri_main_controller
-        ole32
-        oleaut32
-        advapi32
-        user32
-        uuid
-    )
-endif()
-
-# ---------------------------------------------------------------------------
 # Phase 04: PROBHAT FERI Bengali Unicode Engine (Engine 01)
 # ---------------------------------------------------------------------------
 add_library(probhat_feri_engine_provat STATIC
@@ -173,8 +132,52 @@ target_link_libraries(probhat_feri_engine_english PUBLIC
 )
 
 # ---------------------------------------------------------------------------
+# Phase 03 + Phase 07: Windows IME Foundation & Engine Switching / Hotkeys
+#   - probhat_feri_ime_core: portable key/caret/composition/hotkey bridge
+#   - probhat_feri_ime: real Windows TSF COM DLL (WIN32 only)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_ime_core STATIC
+    WindowsIME/TextStore.cpp
+    WindowsIME/CompositionManager.cpp
+    WindowsIME/Win32HotkeyBackend.cpp
+    WindowsIME/TSFIntegration.cpp
+)
+target_include_directories(probhat_feri_ime_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/WindowsIME"
+)
+target_link_libraries(probhat_feri_ime_core PUBLIC
+    probhat_feri_main_controller
+    probhat_feri_engine_provat
+    probhat_feri_engine_bijoy
+    probhat_feri_engine_english
+)
+
+if(WIN32)
+    target_sources(probhat_feri_ime_core PRIVATE
+        WindowsIME/EditSession.cpp
+    )
+
+    add_library(probhat_feri_ime SHARED
+        WindowsIME/InputMethodRegistration.cpp
+        WindowsIME/TextService.cpp
+        WindowsIME/ProbhatFeriIme.def
+    )
+    set_target_properties(probhat_feri_ime PROPERTIES
+        OUTPUT_NAME "ProbhatFeriIme"
+    )
+    target_link_libraries(probhat_feri_ime PRIVATE
+        probhat_feri_ime_core
+        probhat_feri_main_controller
+        ole32
+        oleaut32
+        advapi32
+        user32
+        uuid
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 07: Engine Switching & TSF Integration
 #   Phase 08: FontManager/
 #   Phase 09: Settings/
 #   Phase 10: Desktop UI
@@ -263,5 +266,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME EnglishEngineTests
         COMMAND english_engine_tests
+    )
+
+    add_executable(engine_switching_tests
+        Tests/IntegrationTests/EngineSwitchingTests.cpp
+    )
+    target_link_libraries(engine_switching_tests PRIVATE
+        probhat_feri_ime_core
+    )
+
+    add_test(
+        NAME EngineSwitchingTests
+        COMMAND engine_switching_tests
     )
 endif()
