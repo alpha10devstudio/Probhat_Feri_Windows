@@ -392,6 +392,15 @@ void ReadString(const JsonObject& obj, const std::string& key, std::string& targ
     }
 }
 
+void ReadInt(const JsonObject& obj, const std::string& key, int& target) {
+    if (const JsonValue* v = FindField(obj, key); v != nullptr && v->IsInt()) {
+        const std::int64_t raw = std::get<std::int64_t>(v->data);
+        if (raw >= -32768 && raw <= 32768) {
+            target = static_cast<int>(raw);
+        }
+    }
+}
+
 [[nodiscard]] Status ReadHotkeyBinding(const JsonObject& obj,
                                        const std::string& key,
                                        EngineId targetEngine,
@@ -515,6 +524,9 @@ std::string UserPreferences::SerializeToJson() const {
     os << "  \"general\": {\n";
     os << "    \"uiLanguage\": " << EscapeJsonString(general.uiLanguage) << ",\n";
     os << "    \"launchOnStartup\": " << (general.launchOnStartup ? "true" : "false") << ",\n";
+    os << "    \"interfaceMode\": " << EscapeJsonString(InterfaceModeToKey(general.interfaceMode)) << ",\n";
+    os << "    \"floatingBarX\": " << general.floatingBarX << ",\n";
+    os << "    \"floatingBarY\": " << general.floatingBarY << ",\n";
     os << "    \"showStatusIndicator\": " << (general.showStatusIndicator ? "true" : "false") << ",\n";
     os << "    \"showPreviewBar\": " << (general.showPreviewBar ? "true" : "false") << ",\n";
     os << "    \"soundFeedback\": " << (general.soundFeedback ? "true" : "false") << ",\n";
@@ -604,6 +616,19 @@ Status UserPreferences::DeserializeFromJson(const std::string& jsonText,
         const auto& g = std::get<JsonObject>(gen->data);
         ReadString(g, "uiLanguage", parsed.general.uiLanguage);
         ReadBool(g, "launchOnStartup", parsed.general.launchOnStartup);
+        std::string modeKey;
+        ReadString(g, "interfaceMode", modeKey);
+        if (!modeKey.empty()) {
+            InterfaceMode parsedMode = InterfaceMode::FloatingBar;
+            if (!ParseInterfaceMode(modeKey, parsedMode)) {
+                return Status::MakeError(
+                    StatusCode::InvalidArgument,
+                    "Unknown interfaceMode: " + modeKey);
+            }
+            parsed.general.interfaceMode = parsedMode;
+        }
+        ReadInt(g, "floatingBarX", parsed.general.floatingBarX);
+        ReadInt(g, "floatingBarY", parsed.general.floatingBarY);
         ReadBool(g, "showStatusIndicator", parsed.general.showStatusIndicator);
         ReadBool(g, "showPreviewBar", parsed.general.showPreviewBar);
         ReadBool(g, "soundFeedback", parsed.general.soundFeedback);

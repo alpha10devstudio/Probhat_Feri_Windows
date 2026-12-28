@@ -210,6 +210,7 @@ add_library(probhat_feri_settings STATIC
     Settings/FontSettings.cpp
     Settings/HotkeySettings.cpp
     Settings/UserPreferences.cpp
+    Settings/StartupManager.cpp
     Settings/SettingsController.cpp
 )
 target_include_directories(probhat_feri_settings PUBLIC
@@ -223,6 +224,7 @@ target_link_libraries(probhat_feri_settings PUBLIC
 )
 if(WIN32)
     target_link_libraries(probhat_feri_settings PRIVATE
+        advapi32
         shell32
         ole32
         uuid
@@ -237,6 +239,7 @@ endif()
 add_library(probhat_feri_ui_core STATIC
     Resources/Languages/UiStrings.cpp
     Resources/UI/AppViewModel.cpp
+    Resources/UI/AppLifecycle.cpp
 )
 target_include_directories(probhat_feri_ui_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Languages"
@@ -248,8 +251,10 @@ target_link_libraries(probhat_feri_ui_core PUBLIC
 
 if(WIN32)
     add_executable(probhat_feri_app WIN32
+        Resources/UI/FloatingBarWindow.cpp
         Resources/UI/DesktopWindow.cpp
         Resources/UI/Main.cpp
+        Resources/UI/ProbhatFeri.rc
     )
     set_target_properties(probhat_feri_app PROPERTIES
         OUTPUT_NAME "ProbhatFeri"
@@ -262,11 +267,12 @@ if(WIN32)
         shell32
         ole32
         uuid
+        advapi32
     )
 endif()
 
 # ---------------------------------------------------------------------------
-# Phase 12: Install / Staging Rules (excludes PDBs & test binaries)
+# Phase 12: Install / Staging Rules (excludes PDBs & unauthorized fonts)
 # ---------------------------------------------------------------------------
 if(WIN32)
     install(TARGETS probhat_feri_app probhat_feri_ime
@@ -290,6 +296,14 @@ if(WIN32)
         "${CMAKE_CURRENT_SOURCE_DIR}/Installer/Dependencies/check-dependencies.ps1"
         "${CMAKE_CURRENT_SOURCE_DIR}/Installer/Uninstaller/uninstall-cleanup.ps1"
         DESTINATION scripts
+    )
+    # Verified redistributable open-source fonts ONLY (never SutonnyMJ or unverified Nikosh)
+    install(DIRECTORY
+        "${CMAKE_CURRENT_SOURCE_DIR}/FontManager/ProvatFeriFonts/NotoSansBengali"
+        "${CMAKE_CURRENT_SOURCE_DIR}/FontManager/ProvatFeriFonts/HindSiliguri"
+        "${CMAKE_CURRENT_SOURCE_DIR}/FontManager/EnglishFonts/Inter"
+        "${CMAKE_CURRENT_SOURCE_DIR}/FontManager/EnglishFonts/Roboto"
+        DESTINATION fonts
     )
 endif()
 

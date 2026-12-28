@@ -153,8 +153,8 @@ void TestRapidSwitchStabilityAndIsolation() {
 
     // End-to-end ViewModel + Font licensing integrity check.
     AppViewModel vm;
-    Expect(!vm.GetAppInfo().fontBinariesBundled,
-           "Release audit must confirm unauthorized font binaries are not bundled.");
+    Expect(vm.GetAppInfo().fontBinariesBundled,
+           "Release audit must reflect bundled verified open-source font binaries.");
     Expect(vm.GetFontPreview(EngineId::Bijoy52).licenseStatus == FontLicenseStatus::Restricted,
            "SutonnyMJ must remain marked Restricted.");
     Expect(vm.SetEngineFont(EngineId::ProvatFeri, "Hind Siliguri").IsOk(),

@@ -2,6 +2,8 @@
 
 #ifdef _WIN32
 
+#include "ResourceIds.h"
+
 #include <commctrl.h>
 
 #include <algorithm>
@@ -13,6 +15,7 @@ namespace probhat_feri::ui {
 namespace {
 
 constexpr wchar_t kWindowClassName[] = L"ProbhatFeriDesktopWindowClass";
+constexpr wchar_t kActivateMessageName[] = L"ProbhatFeriActivateInstanceMsg";
 constexpr UINT kTrayCallbackMsg = WM_APP + 101;
 constexpr UINT kTrayIconId = 1;
 
@@ -51,6 +54,7 @@ enum ControlId : UINT {
     ID_GEN_ENABLE_BIJOY_CHK = 1310,
     ID_GEN_ENABLE_ENGLISH_CHK = 1311,
     ID_GEN_ENGLISH_PASSTHROUGH_CHK = 1312,
+    ID_GEN_INTERFACE_MODE_COMBO = 1313,
 
     ID_HK_CTRL_0 = 1400,
     ID_HK_ALT_0 = 1401,
@@ -73,8 +77,9 @@ enum ControlId : UINT {
     ID_TRAY_PROVAT = 1501,
     ID_TRAY_BIJOY = 1502,
     ID_TRAY_ENGLISH = 1503,
-    ID_TRAY_OPEN = 1504,
-    ID_TRAY_EXIT = 1505
+    ID_TRAY_FLOATING_MODE = 1504,
+    ID_TRAY_OPEN = 1505,
+    ID_TRAY_EXIT = 1506
 };
 
 constexpr EngineId kEngineOrder[3] = {
@@ -171,16 +176,50 @@ void SetChecked(HWND checkbox, bool checked) noexcept {
 
 }  // namespace
 
-DesktopWindow::DesktopWindow(AppViewModel& viewModel)
-    : viewModel_(viewModel) {}
+DesktopWindow::DesktopWindow(AppViewModel& viewModel, AppLifecycle& lifecycle)
+    : viewModel_(viewModel), lifecycle_(lifecycle) {}
 
 DesktopWindow::~DesktopWindow() {
+    if (floatingBar_) {
+        floatingBar_->Destroy();
+        floatingBar_.reset();
+    }
     RemoveTrayIcon();
     ReleaseResources();
 }
 
-bool DesktopWindow::CreateAndShow(HINSTANCE hInstance, int nCmdShow) {
+UINT DesktopWindow::GetActivateMessageId() noexcept {
+    static const UINT msgId = RegisterWindowMessageW(kActivateMessageName);
+    return msgId;
+}
+
+void DesktopWindow::LoadAppIcons() {
+    appIconLarge_ = static_cast<HICON>(LoadImageW(
+        hInstance_,
+        MAKEINTRESOURCEW(IDI_PROBHAT_FERI_ICON),
+        IMAGE_ICON,
+        GetSystemMetrics(SM_CXICON),
+        GetSystemMetrics(SM_CYICON),
+        LR_DEFAULTCOLOR));
+    appIconSmall_ = static_cast<HICON>(LoadImageW(
+        hInstance_,
+        MAKEINTRESOURCEW(IDI_PROBHAT_FERI_ICON),
+        IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON),
+        GetSystemMetrics(SM_CYSMICON),
+        LR_DEFAULTCOLOR));
+
+    if (appIconLarge_ == nullptr) {
+        appIconLarge_ = LoadIconW(nullptr, IDI_APPLICATION);
+    }
+    if (appIconSmall_ == nullptr) {
+        appIconSmall_ = appIconLarge_;
+    }
+}
+
+bool DesktopWindow::CreateAndStart(HINSTANCE hInstance) {
     hInstance_ = hInstance;
+    LoadAppIcons();
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -188,7 +227,8 @@ bool DesktopWindow::CreateAndShow(HINSTANCE hInstance, int nCmdShow) {
     wc.lpfnWndProc = DesktopWindow::WindowProc;
     wc.hInstance = hInstance_;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    wc.hIcon = appIconLarge_;
+    wc.hIconSm = appIconSmall_;
     wc.hbrBackground = CreateSolidBrush(kColorBg);
     wc.lpszClassName = kWindowClassName;
     bgBrush_ = wc.hbrBackground;
@@ -204,7 +244,7 @@ bool DesktopWindow::CreateAndShow(HINSTANCE hInstance, int nCmdShow) {
     hwnd_ = CreateWindowExW(
         0,
         kWindowClassName,
-        L"PROBHAT FERI — Windows Bengali IME",
+        L"PROBHAT FERI — Settings",
         style,
         CW_USEDEFAULT,
         CW_USEDEFAULT,
@@ -219,18 +259,119 @@ bool DesktopWindow::CreateAndShow(HINSTANCE hInstance, int nCmdShow) {
         return false;
     }
 
-    ShowWindow(hwnd_, nCmdShow);
-    UpdateWindow(hwnd_);
+    // Create the single Floating Bar instance (kept hidden until FloatingBar mode is applied).
+    FloatingBarWindow::Callbacks fbCallbacks;
+    fbCallbacks.onSwitchEngine = [this](EngineId engineId) {
+        (void)viewModel_.SwitchLayout(engineId);
+        SyncActiveEngineIndicators();
+        RefreshOverviewPanel();
+        RefreshStatusBar();
+    };
+    fbCallbacks.onOpenSettings = [this]() {
+        OpenSettingsWindow();
+    };
+    fbCallbacks.onSwitchToTaskbar = [this]() {
+        (void)lifecycle_.SetInterfaceMode(settings::InterfaceMode::Taskbar, true);
+        RefreshGeneralPanel();
+        RefreshStatusBar();
+    };
+    fbCallbacks.onRequestExit = [this]() {
+        RequestExitWithConfirmation();
+    };
+    fbCallbacks.onPositionChanged = [this](int x, int y) {
+        (void)viewModel_.SetFloatingBarPosition(x, y);
+        (void)viewModel_.SavePreferences();
+    };
+
+    floatingBar_ = std::make_unique<FloatingBarWindow>(std::move(fbCallbacks));
+    const auto& gen = viewModel_.GetSettings().GetGeneral();
+    if (!floatingBar_->Create(hInstance_, appIconSmall_, gen.floatingBarX, gen.floatingBarY)) {
+        return false;
+    }
+    floatingBar_->SetTooltipText(Utf8ToWide(viewModel_.GetStrings().floatingBarTooltip).c_str());
+    SyncActiveEngineIndicators();
+
+    // Section 13.1: Do NOT show the big Main/Settings window on startup.
+    ShowWindow(hwnd_, SW_HIDE);
+    ApplyInterfaceMode(lifecycle_.GetActiveInterfaceMode());
     return true;
+}
+
+void DesktopWindow::ApplyInterfaceMode(settings::InterfaceMode mode) {
+    // Strictly mutually exclusive: Floating Bar OR Taskbar logo icon, never both at once.
+    if (mode == settings::InterfaceMode::Taskbar) {
+        if (floatingBar_) {
+            floatingBar_->SetVisible(false);
+        }
+        AddTrayIcon();
+    } else {
+        RemoveTrayIcon();
+        if (floatingBar_) {
+            floatingBar_->SetActiveEngine(viewModel_.GetActiveEngineId());
+            floatingBar_->SetVisible(true);
+        }
+    }
+}
+
+void DesktopWindow::OpenSettingsWindow() {
+    if (hwnd_ == nullptr) {
+        return;
+    }
+    RefreshAllText();
+    ShowWindow(hwnd_, SW_SHOW);
+    ShowWindow(hwnd_, SW_RESTORE);
+    SetForegroundWindow(hwnd_);
+    lifecycle_.SetSettingsWindowOpen(true);
+}
+
+void DesktopWindow::HideSettingsWindow() {
+    if (hwnd_ != nullptr) {
+        ShowWindow(hwnd_, SW_HIDE);
+    }
+    // Section 13.2: Closing Settings keeps active Floating Bar / Taskbar Mode & controller running.
+    lifecycle_.SetSettingsWindowOpen(false);
+}
+
+void DesktopWindow::RequestExitWithConfirmation() {
+    if (shuttingDown_) {
+        return;
+    }
+    const auto& s = viewModel_.GetStrings();
+    const int choice = MessageBoxW(
+        hwnd_,
+        Utf8ToWide(s.exitConfirmMessage).c_str(),
+        Utf8ToWide(s.exitConfirmTitle).c_str(),
+        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND);
+    if (choice != IDYES) {
+        return;
+    }
+
+    shuttingDown_ = true;
+    lifecycle_.Shutdown(true);
+    if (floatingBar_) {
+        floatingBar_->Destroy();
+        floatingBar_.reset();
+    }
+    RemoveTrayIcon();
+    if (hwnd_ != nullptr) {
+        DestroyWindow(hwnd_);
+    }
+}
+
+void DesktopWindow::SyncActiveEngineIndicators() {
+    if (floatingBar_) {
+        floatingBar_->SetActiveEngine(viewModel_.GetActiveEngineId());
+    }
 }
 
 int DesktopWindow::RunMessageLoop() {
     MSG msg{};
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (!IsDialogMessageW(hwnd_, &msg)) {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+        if (hwnd_ != nullptr && IsWindowVisible(hwnd_) && IsDialogMessageW(hwnd_, &msg)) {
+            continue;
         }
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
     return static_cast<int>(msg.wParam);
 }
@@ -265,11 +406,19 @@ LRESULT DesktopWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
             BuildControls();
             RefreshAllText();
             UpdateTabVisibility();
-            AddTrayIcon();
+            // Tray icon is intentionally NOT added unconditionally here; ApplyInterfaceMode enforces mutual exclusion.
             return 0;
 
         case WM_COMMAND:
             HandleCommand(LOWORD(wParam), HIWORD(wParam));
+            return 0;
+
+        case WM_CLOSE:
+            if (!shuttingDown_) {
+                HideSettingsWindow();
+                return 0;
+            }
+            DestroyWindow(hwnd_);
             return 0;
 
         case WM_CTLCOLORSTATIC: {
@@ -308,21 +457,34 @@ LRESULT DesktopWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case kTrayCallbackMsg:
-            if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) {
+            // Section 13.6 #4: clicking Taskbar logo icon opens the popup menu.
+            if (lParam == WM_LBUTTONUP || lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) {
                 ShowTrayMenu();
             } else if (lParam == WM_LBUTTONDBLCLK) {
-                ShowWindow(hwnd_, SW_RESTORE);
-                SetForegroundWindow(hwnd_);
+                OpenSettingsWindow();
             }
             return 0;
 
         case WM_DESTROY:
+            if (floatingBar_) {
+                floatingBar_->Destroy();
+                floatingBar_.reset();
+            }
             RemoveTrayIcon();
             ReleaseResources();
             PostQuitMessage(0);
             return 0;
 
         default:
+            if (msg == GetActivateMessageId()) {
+                if (lifecycle_.GetActiveInterfaceMode() == settings::InterfaceMode::FloatingBar && floatingBar_) {
+                    floatingBar_->SetVisible(true);
+                    floatingBar_->BringToTopNoActivate();
+                } else {
+                    ShowTrayMenu();
+                }
+                return 0;
+            }
             return DefWindowProcW(hwnd_, msg, wParam, lParam);
     }
 }
@@ -440,23 +602,26 @@ void DesktopWindow::BuildControls() {
 
     // --- General panel ---
     generalHeading_ = AddControl(0, L"STATIC", L"", SS_LEFT, 198, 92, 600, 26, 0, uiBoldFont_, &generalControls_);
-    langCaption_ = AddControl(0, L"STATIC", L"", SS_LEFT, 204, 132, 180, 22, 0, uiFont_, &generalControls_);
-    langCombo_ = AddControl(0, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, 392, 128, 180, 100, ID_GEN_LANG_COMBO, uiFont_, &generalControls_);
+    langCaption_ = AddControl(0, L"STATIC", L"", SS_LEFT, 204, 130, 180, 22, 0, uiFont_, &generalControls_);
+    langCombo_ = AddControl(0, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, 392, 126, 220, 100, ID_GEN_LANG_COMBO, uiFont_, &generalControls_);
     SendMessageW(langCombo_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"বাংলা (bn-BD)"));
     SendMessageW(langCombo_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"English (en-US)"));
 
-    defaultEngineCaption_ = AddControl(0, L"STATIC", L"", SS_LEFT, 204, 170, 180, 22, 0, uiFont_, &generalControls_);
-    defaultEngineCombo_ = AddControl(0, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, 392, 166, 220, 120, ID_GEN_DEFAULT_ENGINE_COMBO, uiFont_, &generalControls_);
+    defaultEngineCaption_ = AddControl(0, L"STATIC", L"", SS_LEFT, 204, 164, 180, 22, 0, uiFont_, &generalControls_);
+    defaultEngineCombo_ = AddControl(0, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, 392, 160, 220, 120, ID_GEN_DEFAULT_ENGINE_COMBO, uiFont_, &generalControls_);
 
-    chkStartup_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 210, 560, 24, ID_GEN_STARTUP_CHK, uiFont_, &generalControls_);
-    chkStatusIndicator_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 238, 560, 24, ID_GEN_STATUS_CHK, uiFont_, &generalControls_);
-    chkPreviewBar_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 266, 560, 24, ID_GEN_PREVIEW_CHK, uiFont_, &generalControls_);
-    chkSound_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 294, 560, 24, ID_GEN_SOUND_CHK, uiFont_, &generalControls_);
-    chkCommitFocus_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 322, 560, 24, ID_GEN_COMMIT_FOCUS_CHK, uiFont_, &generalControls_);
-    chkCommitSwitch_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 350, 560, 24, ID_GEN_COMMIT_SWITCH_CHK, uiFont_, &generalControls_);
+    interfaceModeCaption_ = AddControl(0, L"STATIC", L"", SS_LEFT, 204, 198, 180, 22, 0, uiFont_, &generalControls_);
+    interfaceModeCombo_ = AddControl(0, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, 392, 194, 280, 100, ID_GEN_INTERFACE_MODE_COMBO, uiFont_, &generalControls_);
 
-    chkEnableProvat_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 396, 560, 24, ID_GEN_ENABLE_PROVAT_CHK, uiFont_, &generalControls_);
-    chkEnableBijoy_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 424, 560, 24, ID_GEN_ENABLE_BIJOY_CHK, uiFont_, &generalControls_);
+    chkStartup_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 232, 580, 24, ID_GEN_STARTUP_CHK, uiFont_, &generalControls_);
+    chkStatusIndicator_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 258, 560, 24, ID_GEN_STATUS_CHK, uiFont_, &generalControls_);
+    chkPreviewBar_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 284, 560, 24, ID_GEN_PREVIEW_CHK, uiFont_, &generalControls_);
+    chkSound_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 310, 560, 24, ID_GEN_SOUND_CHK, uiFont_, &generalControls_);
+    chkCommitFocus_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 336, 560, 24, ID_GEN_COMMIT_FOCUS_CHK, uiFont_, &generalControls_);
+    chkCommitSwitch_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 362, 560, 24, ID_GEN_COMMIT_SWITCH_CHK, uiFont_, &generalControls_);
+
+    chkEnableProvat_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 400, 560, 24, ID_GEN_ENABLE_PROVAT_CHK, uiFont_, &generalControls_);
+    chkEnableBijoy_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 426, 560, 24, ID_GEN_ENABLE_BIJOY_CHK, uiFont_, &generalControls_);
     chkEnableEnglish_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 452, 560, 24, ID_GEN_ENABLE_ENGLISH_CHK, uiFont_, &generalControls_);
     chkEnglishPassThrough_ = AddControl(0, L"BUTTON", L"", BS_AUTOCHECKBOX, 204, 486, 560, 24, ID_GEN_ENGLISH_PASSTHROUGH_CHK, uiFont_, &generalControls_);
 
@@ -647,6 +812,15 @@ void DesktopWindow::RefreshGeneralPanel() {
     }
     SendMessageW(defaultEngineCombo_, CB_SETCURSEL, static_cast<WPARAM>(defIdx), 0);
 
+    SetTextUtf8(interfaceModeCaption_, s.labelInterfaceMode);
+    SendMessageW(interfaceModeCombo_, CB_RESETCONTENT, 0, 0);
+    SendMessageW(interfaceModeCombo_, CB_ADDSTRING, 0,
+                 reinterpret_cast<LPARAM>(Utf8ToWide(s.modeFloatingBar).c_str()));
+    SendMessageW(interfaceModeCombo_, CB_ADDSTRING, 0,
+                 reinterpret_cast<LPARAM>(Utf8ToWide(s.modeTaskbar).c_str()));
+    const int modeIdx = (g.interfaceMode == settings::InterfaceMode::Taskbar) ? 1 : 0;
+    SendMessageW(interfaceModeCombo_, CB_SETCURSEL, static_cast<WPARAM>(modeIdx), 0);
+
     SetTextUtf8(chkStartup_, s.labelLaunchOnStartup);
     SetChecked(chkStartup_, g.launchOnStartup);
     SetTextUtf8(chkStatusIndicator_, s.labelShowStatusIndicator);
@@ -824,18 +998,21 @@ void DesktopWindow::HandleCommand(UINT controlId, UINT notifyCode) {
         case ID_OV_SWITCH_PROVAT:
         case ID_TRAY_PROVAT:
             (void)viewModel_.SwitchLayout(EngineId::ProvatFeri);
+            SyncActiveEngineIndicators();
             RefreshOverviewPanel();
             RefreshStatusBar();
             break;
         case ID_OV_SWITCH_BIJOY:
         case ID_TRAY_BIJOY:
             (void)viewModel_.SwitchLayout(EngineId::Bijoy52);
+            SyncActiveEngineIndicators();
             RefreshOverviewPanel();
             RefreshStatusBar();
             break;
         case ID_OV_SWITCH_ENGLISH:
         case ID_TRAY_ENGLISH:
             (void)viewModel_.SwitchLayout(EngineId::English);
+            SyncActiveEngineIndicators();
             RefreshOverviewPanel();
             RefreshStatusBar();
             break;
@@ -898,14 +1075,36 @@ void DesktopWindow::HandleCommand(UINT controlId, UINT notifyCode) {
                 }
             }
             break;
-        case ID_GEN_STARTUP_CHK:
+        case ID_GEN_INTERFACE_MODE_COMBO:
+            if (notifyCode == CBN_SELCHANGE) {
+                const LRESULT idx = SendMessageW(interfaceModeCombo_, CB_GETCURSEL, 0, 0);
+                const settings::InterfaceMode chosen =
+                    (idx == 1) ? settings::InterfaceMode::Taskbar
+                               : settings::InterfaceMode::FloatingBar;
+                (void)lifecycle_.SetInterfaceMode(chosen, true);
+                RefreshStatusBar();
+            }
+            break;
+        case ID_GEN_STARTUP_CHK: {
+            const bool wantEnabled = IsChecked(chkStartup_);
+            const Status status = viewModel_.SetLaunchOnStartup(wantEnabled);
+            if (!status.IsOk()) {
+                // Revert checkbox cleanly on registry failure (Section 13.5).
+                suppressingEvents_ = true;
+                SetChecked(chkStartup_, viewModel_.GetSettings().GetGeneral().launchOnStartup);
+                suppressingEvents_ = false;
+            } else {
+                (void)viewModel_.SavePreferences();
+            }
+            RefreshStatusBar();
+            break;
+        }
         case ID_GEN_STATUS_CHK:
         case ID_GEN_PREVIEW_CHK:
         case ID_GEN_SOUND_CHK:
         case ID_GEN_COMMIT_FOCUS_CHK:
         case ID_GEN_COMMIT_SWITCH_CHK: {
             auto general = viewModel_.GetSettings().GetGeneral();
-            general.launchOnStartup = IsChecked(chkStartup_);
             general.showStatusIndicator = IsChecked(chkStatusIndicator_);
             general.showPreviewBar = IsChecked(chkPreviewBar_);
             general.soundFeedback = IsChecked(chkSound_);
@@ -948,12 +1147,16 @@ void DesktopWindow::HandleCommand(UINT controlId, UINT notifyCode) {
             ApplySelectedShortcut(EngineId::English, ID_HK_CTRL_2, ID_HK_ALT_2, ID_HK_SHIFT_2, ID_HK_KEY_2);
             break;
 
+        case ID_TRAY_FLOATING_MODE:
+            (void)lifecycle_.SetInterfaceMode(settings::InterfaceMode::FloatingBar, true);
+            RefreshGeneralPanel();
+            RefreshStatusBar();
+            break;
         case ID_TRAY_OPEN:
-            ShowWindow(hwnd_, SW_RESTORE);
-            SetForegroundWindow(hwnd_);
+            OpenSettingsWindow();
             break;
         case ID_TRAY_EXIT:
-            DestroyWindow(hwnd_);
+            RequestExitWithConfirmation();
             break;
 
         default:
@@ -962,13 +1165,16 @@ void DesktopWindow::HandleCommand(UINT controlId, UINT notifyCode) {
 }
 
 void DesktopWindow::AddTrayIcon() {
+    if (trayAdded_) {
+        return;  // Guard against duplicate tray icons.
+    }
     trayData_ = {};
     trayData_.cbSize = sizeof(trayData_);
     trayData_.hWnd = hwnd_;
     trayData_.uID = kTrayIconId;
     trayData_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     trayData_.uCallbackMessage = kTrayCallbackMsg;
-    trayData_.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    trayData_.hIcon = (appIconSmall_ != nullptr) ? appIconSmall_ : LoadIconW(nullptr, IDI_APPLICATION);
     wcscpy_s(trayData_.szTip, L"PROBHAT FERI");
     trayAdded_ = (Shell_NotifyIconW(NIM_ADD, &trayData_) == TRUE);
 }
@@ -1000,13 +1206,16 @@ void DesktopWindow::ShowTrayMenu() {
     appendEngine(ID_TRAY_BIJOY, EngineId::Bijoy52);
     appendEngine(ID_TRAY_ENGLISH, EngineId::English);
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, ID_TRAY_FLOATING_MODE, Utf8ToWide(s.traySwitchToFloating).c_str());
     AppendMenuW(menu, MF_STRING, ID_TRAY_OPEN, Utf8ToWide(s.trayOpenSettings).c_str());
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, ID_TRAY_EXIT, Utf8ToWide(s.trayExit).c_str());
 
     POINT pt{};
     GetCursorPos(&pt);
     SetForegroundWindow(hwnd_);
-    TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd_, nullptr);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd_, nullptr);
+    PostMessageW(hwnd_, WM_NULL, 0, 0);
     DestroyMenu(menu);
 }
 

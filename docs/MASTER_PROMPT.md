@@ -731,3 +731,84 @@ This Master Prompt is the permanent technical guideline for the PROBHAT FERI WIN
 ### ৪. অনুমোদিত প্রজেক্ট স্ট্রাকচার
 
 সম্পূর্ণ অনুমোদিত `PROBHAT-FERI-WINDOWS/` ফোল্ডার কাঠামো আলাদাভাবে `docs/PROJECT_STRUCTURE.md` ফাইলে সংরক্ষণ করা হয়েছে।
+
+
+---
+
+## ১৩. Application Startup, Floating Bar Launch & Windows Auto-Start
+
+**সংযোজনের তারিখ:** ২০২৬-১২-২৮
+
+### ১৩.১ সফটওয়্যার চালু হওয়ার নিয়ম
+
+PROBHAT FERI Windows সফটওয়্যার চালু করলে কোনো বড় Main Application Window স্বয়ংক্রিয়ভাবে খুলবে না।
+
+সফটওয়্যার চালু হওয়ার সঙ্গে সঙ্গে:
+
+1. Main Controller চালু হবে।
+2. Engine Manager এবং প্রয়োজনীয় Input Service প্রস্তুত হবে।
+3. Windows TSF Integration সক্রিয় হবে।
+4. নির্বাচিত Input Engine প্রস্তুত হবে।
+5. ব্যবহারকারীর সংরক্ষিত Interface Mode অনুযায়ী Floating Bar অথবা Taskbar Mode চালু হবে।
+
+Default Startup Mode হবে Floating Bar Mode।
+
+অর্থাৎ, প্রথমবার সফটওয়্যার ইনস্টল ও চালু করার পর ব্যবহারকারী সরাসরি Desktop-এ PROBHAT FERI-এর Floating Bar দেখতে পাবেন। আলাদা Main Window খুলে অপেক্ষা করতে হবে না।
+
+### ১৩.২ Main Application Window
+
+- সফটওয়্যারের কোনো পূর্ণাঙ্গ Main Window থাকলে সেটি স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে না।
+- Settings নির্বাচন করলে প্রয়োজন অনুযায়ী Settings Window খুলবে।
+- Settings Window বন্ধ করলে নির্বাচিত Floating Bar অথবা Taskbar Mode চালু থাকবে।
+- অ্যাপ্লিকেশনের প্রয়োজনীয় Background Controller ও Input Service স্বাভাবিকভাবে কাজ করবে।
+- শুধু Main Window বন্ধ করার কারণে Input Service বন্ধ করা যাবে না।
+
+### ১৩.৩ Windows Auto-Start
+
+Settings-এর General Settings অংশে নিচের অপশন যুক্ত করতে হবে:
+
+`Start PROBHAT FERI with Windows`
+
+- Enable করলে Windows চালু হওয়ার পর PROBHAT FERI স্বয়ংক্রিয়ভাবে চালু হবে।
+- Disable করলে Windows চালু হওয়ার সময় অ্যাপ্লিকেশন স্বয়ংক্রিয়ভাবে চালু হবে না।
+- ব্যবহারকারী যেকোনো সময় এই সেটিং পরিবর্তন করতে পারবেন।
+- Auto-Start-এর জন্য Windows-এর উপযুক্ত ও নিরাপদ Startup Mechanism (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) ব্যবহার করতে হবে।
+- ব্যবহারকারীর অনুমতি ছাড়া Windows Startup Configuration পরিবর্তন করা যাবে না।
+- Startup-এ একাধিকবার একই অ্যাপ্লিকেশন চালু হওয়া প্রতিরোধ করতে হবে।
+- Auto-Start চালু থাকলে ব্যবহারকারীর সর্বশেষ নির্বাচিত Interface Mode পুনরুদ্ধার করতে হবে।
+
+### ১৩.৪ Startup Interface Mode সংরক্ষণ
+
+অ্যাপ্লিকেশন বন্ধ হওয়ার আগে অথবা Settings পরিবর্তনের সময় ব্যবহারকারীর নির্বাচিত Interface Mode সংরক্ষণ করতে হবে।
+
+দুটি Mode:
+
+1. Floating Bar Mode (Default)
+2. Taskbar Mode
+
+পরবর্তীবার সফটওয়্যার চালু হলে সর্বশেষ নির্বাচিত Mode অনুযায়ী Interface প্রদর্শিত হবে।
+
+**গুরুত্বপূর্ণ:** Floating Bar Mode এবং Taskbar Mode একই সময়ে সক্রিয় করা যাবে না।
+
+### ১৩.৫ Startup এবং Shutdown-এর নির্ভরযোগ্যতা
+
+- Application Startup এবং Shutdown-এর জন্য পরিষ্কার State Management থাকতে হবে।
+- Input Engine প্রস্তুত হওয়ার আগে অসম্পূর্ণ Input Processing শুরু করা যাবে না।
+- TSF Service, Controller এবং Floating Interface-এর মধ্যে সঠিক Lifecycle Management থাকতে হবে।
+- Duplicate Process বা Duplicate Floating Bar তৈরি হওয়া প্রতিরোধ করতে হবে।
+- Windows Startup ব্যর্থ হলে উপযুক্ত Error Handling থাকতে হবে।
+- ব্যবহারকারী Exit Confirmation দিয়ে অ্যাপ বন্ধ করলে সব সংশ্লিষ্ট Process ও Resource নিরাপদে বন্ধ করতে হবে।
+- Windows-এর অন্য অ্যাপ্লিকেশনের Keyboard Input বা Text Input System ক্ষতিগ্রস্ত করা যাবে না।
+
+### ১৩.৬ Acceptance Criteria
+
+1. সফটওয়্যার চালু করলে Default হিসেবে সরাসরি Floating Bar দেখা যায়।
+2. কোনো বড় Main Window স্বয়ংক্রিয়ভাবে খোলে না।
+3. Taskbar Mode নির্বাচন করলে শুধু PROBHAT FERI-এর প্রকৃত Logo Icon দেখা যায়।
+4. Taskbar Icon-এ ক্লিক করলে নির্ধারিত Popup খোলে।
+5. Settings থেকে Windows Auto-Start চালু ও বন্ধ করা যায়।
+6. Windows Restart-এর পর সংরক্ষিত Interface Mode পুনরুদ্ধার হয়।
+7. Duplicate Application Process বা Duplicate Floating Bar তৈরি হয় না।
+8. Exit Confirmation-এর মাধ্যমে সম্পূর্ণ Shutdown সঠিকভাবে কাজ করে।
+
+এই সবকিছু Windows 10 এবং Windows 11-এ বাস্তবভাবে পরীক্ষা করতে হবে। শুধু কোড লেখা বা UI প্রদর্শন করাকে সফল Implementation হিসেবে গণ্য করা যাবে না।

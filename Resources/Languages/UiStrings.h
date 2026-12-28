@@ -53,6 +53,9 @@ struct UiStrings {
     std::string_view generalHeading;
     std::string_view labelUiLanguage;
     std::string_view labelLaunchOnStartup;
+    std::string_view labelInterfaceMode;
+    std::string_view modeFloatingBar;
+    std::string_view modeTaskbar;
     std::string_view labelShowStatusIndicator;
     std::string_view labelShowPreviewBar;
     std::string_view labelSoundFeedback;
@@ -75,9 +78,14 @@ struct UiStrings {
     std::string_view aboutArchitectureNote;
     std::string_view aboutFontPolicyNote;
 
-    // Tray menu
+    // Tray menu & Floating Bar
     std::string_view trayOpenSettings;
+    std::string_view traySwitchToFloating;
+    std::string_view traySwitchToTaskbar;
     std::string_view trayExit;
+    std::string_view floatingBarTooltip;
+    std::string_view exitConfirmTitle;
+    std::string_view exitConfirmMessage;
 
     // Status feedback
     std::string_view statusReady;
@@ -88,6 +96,11 @@ struct UiStrings {
     std::string_view statusResetDone;
     std::string_view statusLayoutSwitched;
     std::string_view statusCannotSwitchDisabled;
+    std::string_view statusAutoStartEnabled;
+    std::string_view statusAutoStartDisabled;
+    std::string_view statusAutoStartFailed;
+    std::string_view statusModeFloating;
+    std::string_view statusModeTaskbar;
 };
 
 [[nodiscard]] UiLanguage ParseUiLanguage(std::string_view code) noexcept;

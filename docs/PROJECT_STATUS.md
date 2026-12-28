@@ -120,3 +120,27 @@ Phase 01–11 প্রজেক্ট মালিকের মাধ্যম�
 ## পরবর্তী কাজের ধাপ
 
 GitHub Actions-এ push করে **`PROBHAT-FERI-Setup.exe`** ও **`PROBHAT-FERI-Portable.zip`** আর্টিফ্যাক্ট যাচাই করুন এবং বাস্তব Windows 10/11 মেশিনে `docs/TESTING_CHECKLIST.md` অনুযায়ী চূড়ান্ত ম্যানুয়াল QA সম্পন্ন করুন।
+
+
+---
+
+## Section 13 — Application Startup, Floating Bar Launch, Windows Auto-Start ও Approved Fonts (সম্পন্ন — Windows বাস্তব QA বাকি)
+
+- **নির্দেশনা সংরক্ষিত:** `docs/MASTER_PROMPT.md`-এর শেষে Section 13 সম্পূর্ণভাবে যুক্ত করা হয়েছে।
+- **অনুমোদিত ৪টি ওপেন-সোর্স ফন্ট ডাউনলোড ও সংযুক্ত (৯টি static `.ttf` + অফিশিয়াল লাইসেন্স ফাইল):**
+  - `Noto Sans Bengali` (`Regular`, `Bold`, `OFL.txt` — SIL OFL 1.1) → `FontManager/ProvatFeriFonts/NotoSansBengali/`
+  - `Hind Siliguri` (`Regular`, `Medium`, `Bold`, `OFL.txt` — SIL OFL 1.1) → `FontManager/ProvatFeriFonts/HindSiliguri/`
+  - `Inter` (`Regular`, `Bold`, `OFL.txt` — SIL OFL 1.1) → `FontManager/EnglishFonts/Inter/`
+  - `Roboto` (`Regular`, `Bold`, `LICENSE.txt` — Apache 2.0) → `FontManager/EnglishFonts/Roboto/`
+  - **বাদ রাখা হয়েছে:** `SutonnyMJ` (প্রোপ্রাইটারি) এবং `Nikosh` (লাইসেন্স অযাচাইকৃত)।
+- **প্রকৃত Logo Icon:** বিদ্যমান `app/src/main/res/mipmap-*/ic_launcher_round.png` থেকে ৫-সাইজ (48/72/96/144/192) `Resources/Icons/probhat_feri.ico` তৈরি করে `Resources/UI/ProbhatFeri.rc` ও `ProbhatFeri.iss`-এ যুক্ত করা হয়েছে।
+- **Startup, Floating Bar ও Taskbar Mode (`Settings/GeneralSettings.{h,cpp}`, `Settings/UserPreferences.cpp`, `Resources/UI/AppLifecycle.{h,cpp}`, `Resources/UI/FloatingBarWindow.{h,cpp}`, `Resources/UI/DesktopWindow.{h,cpp}`, `Resources/UI/Main.cpp`):**
+  - কোনো বড় Main/Settings Window স্বয়ংক্রিয়ভাবে খোলে না; Default Startup Mode = **Floating Bar Mode**।
+  - `FloatingBarWindow`: non-activating (`WS_EX_NOACTIVATE`), always-on-top, draggable, প্রকৃত লোগো, `প্রভাত` / `বিজয়` / `EN`, Settings, Taskbar Mode সুইচ, ও Exit বোতাম; ড্র্যাগ করা অবস্থান সংরক্ষিত থাকে।
+  - `Taskbar Mode`: শুধু প্রকৃত `PROBHAT FERI` লোগো আইকন; ক্লিক করলে পপআপ মেনু। Floating Bar ও Taskbar Mode কখনো একসাথে সক্রিয় হয় না।
+  - Settings Window বন্ধ করলে (`WM_CLOSE`) এটি লুকিয়ে যায়—ব্যাকগ্রাউন্ড কন্ট্রোলার ও সক্রিয় মোড চালু থাকে।
+  - **Exit Confirmation:** বন্ধ করার আগে নিশ্চিতকরণ ডায়ালগ (`MessageBoxW`) দেখায়।
+  - **Windows Auto-Start (`Settings/StartupManager.{h,cpp}`):** `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` ভিত্তিক নিরাপদ per-user রেজিস্ট্রেশন (`Start PROBHAT FERI with Windows`), ব্যর্থ হলে ত্রুটি প্রদর্শন ও রোলব্যাক।
+- **টেস্ট ফলাফল (স্থানীয় Linux GCC `-O2 -Wall -Wextra -Wpedantic -Werror`):**
+  - `EndToEndBenchmarkTests`, `UiViewModelTests`, `SettingsTests`, `FontManagerTests` — সব ০ failure-এ পাস।
+  - **Windows 10 ও Windows 11-এ বাস্তব GitHub Actions বিল্ড এবং ম্যানুয়াল পরীক্ষা এখনো বাকি।**

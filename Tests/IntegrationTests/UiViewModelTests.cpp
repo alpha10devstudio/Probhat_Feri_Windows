@@ -1,8 +1,10 @@
+#include "AppLifecycle.h"
 #include "AppViewModel.h"
 
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -18,10 +20,16 @@ void Expect(bool condition, const char* message) {
 using probhat_feri::EngineId;
 using probhat_feri::FontLicenseStatus;
 using probhat_feri::ModifierFlags;
+using probhat_feri::Status;
 using probhat_feri::StatusCode;
 using probhat_feri::bijoy::BijoyOutputMode;
+using probhat_feri::settings::IAutoStartBackend;
+using probhat_feri::settings::InterfaceMode;
 using probhat_feri::settings::SettingsSection;
+using probhat_feri::settings::StartupManager;
+using probhat_feri::ui::AppLifecycle;
 using probhat_feri::ui::AppViewModel;
+using probhat_feri::ui::LifecycleState;
 using probhat_feri::ui::StatusSeverity;
 using probhat_feri::ui::UiTab;
 
@@ -158,10 +166,161 @@ void TestShortcutsPersistenceAndAppInfo() {
 
     const auto info = reloaded.GetAppInfo();
     Expect(info.productName == "PROBHAT FERI", "AppInfo productName must match.");
-    Expect(!info.fontBinariesBundled,
-           "AppInfo must honestly report that font binaries are not bundled yet.");
+    Expect(info.fontBinariesBundled,
+           "AppInfo must report bundled license-verified open-source fonts.");
 
     std::filesystem::remove_all(tempDir, ec);
+}
+
+void TestLifecycleAndStartupModes() {
+    const std::filesystem::path tempDir =
+        std::filesystem::temp_directory_path() / "probhat_feri_lifecycle_test";
+    std::error_code ec;
+    std::filesystem::remove_all(tempDir, ec);
+    const std::string prefsFile = (tempDir / "lifecycle_prefs.json").string();
+
+    std::vector<std::string> sequence;
+    AppViewModel vm;
+    AppLifecycle::Hooks hooks;
+    hooks.initController = [&]() {
+        sequence.push_back("controller");
+        return Status::Ok();
+    };
+    hooks.initEngineManager = [&]() {
+        sequence.push_back("engine_manager");
+        return Status::Ok();
+    };
+    hooks.activateTsfIntegration = [&]() {
+        sequence.push_back("tsf");
+        return Status::Ok();
+    };
+    hooks.prepareSelectedEngine = [&](EngineId) {
+        sequence.push_back("engine");
+        return Status::Ok();
+    };
+    hooks.applyInterfaceMode = [&](InterfaceMode mode) {
+        sequence.push_back(mode == InterfaceMode::FloatingBar ? "mode_floating" : "mode_taskbar");
+    };
+    hooks.shutdownController = [&]() {
+        sequence.push_back("shutdown");
+    };
+
+    AppLifecycle lifecycle(vm, hooks);
+    Expect(lifecycle.GetState() == LifecycleState::Stopped,
+           "Initial lifecycle state must be Stopped.");
+    Expect(!lifecycle.CanProcessInput(),
+           "Input processing must be blocked before Ready state.");
+
+    Expect(lifecycle.Start(prefsFile).IsOk(), "First-run lifecycle Start() must succeed.");
+    Expect(lifecycle.GetState() == LifecycleState::Ready, "Lifecycle state must be Ready.");
+    Expect(lifecycle.CanProcessInput(), "Input processing must be allowed in Ready state.");
+    Expect(!lifecycle.IsSettingsWindowOpen(),
+           "Large Settings/Main window must NOT auto-open on startup.");
+    Expect(lifecycle.GetActiveInterfaceMode() == InterfaceMode::FloatingBar,
+           "First-run default InterfaceMode must be FloatingBar.");
+    Expect(lifecycle.IsFloatingBarActive() && !lifecycle.IsTaskbarActive(),
+           "Floating Bar and Taskbar mode must be strictly mutually exclusive.");
+
+    // Verify exact startup order.
+    Expect(sequence.size() == 5 &&
+               sequence[0] == "controller" &&
+               sequence[1] == "engine_manager" &&
+               sequence[2] == "tsf" &&
+               sequence[3] == "engine" &&
+               sequence[4] == "mode_floating",
+           "Startup sequence must strictly follow Controller -> EngineManager -> TSF -> Engine -> Mode.");
+
+    // Duplicate Start() must be idempotent.
+    Expect(lifecycle.Start(prefsFile).IsOk(), "Duplicate Start() must succeed safely.");
+    Expect(sequence.size() == 5, "Duplicate Start() must not re-run initialization.");
+
+    // Opening & closing Settings window must keep background controller and active mode alive.
+    lifecycle.SetSettingsWindowOpen(true);
+    Expect(lifecycle.IsSettingsWindowOpen(), "Settings window open flag must track true.");
+    lifecycle.SetSettingsWindowOpen(false);
+    Expect(!lifecycle.IsSettingsWindowOpen() && lifecycle.CanProcessInput() &&
+               lifecycle.IsFloatingBarActive(),
+           "Closing Settings must keep Floating Bar and background service running.");
+
+    // Save dragged Floating Bar position and switch to Taskbar mode.
+    Expect(vm.SetFloatingBarPosition(912, 640).IsOk(), "Saving Floating Bar position must succeed.");
+    Expect(lifecycle.SetInterfaceMode(InterfaceMode::Taskbar, true, prefsFile).IsOk(),
+           "Switching to Taskbar mode must succeed.");
+    Expect(!lifecycle.IsFloatingBarActive() && lifecycle.IsTaskbarActive(),
+           "Switching to Taskbar must hide Floating Bar (mutual exclusion).");
+
+    lifecycle.Shutdown(true, prefsFile);
+    Expect(lifecycle.GetState() == LifecycleState::Stopped, "Shutdown must enter Stopped state.");
+    Expect(!lifecycle.CanProcessInput() && !lifecycle.IsFloatingBarActive() &&
+               !lifecycle.IsTaskbarActive(),
+           "Shutdown must stop input processing and clear both UI modes.");
+
+    // Simulate Windows restart: fresh ViewModel + AppLifecycle must restore Taskbar mode & coordinates.
+    AppViewModel restartedVm;
+    AppLifecycle restartedLifecycle(restartedVm);
+    Expect(restartedLifecycle.Start(prefsFile).IsOk(), "Restarted lifecycle Start() must succeed.");
+    Expect(restartedLifecycle.GetActiveInterfaceMode() == InterfaceMode::Taskbar,
+           "Restart must restore saved Taskbar mode.");
+    Expect(!restartedLifecycle.IsFloatingBarActive() && restartedLifecycle.IsTaskbarActive(),
+           "Restarted Taskbar mode must keep Floating Bar hidden.");
+    Expect(restartedVm.GetSettings().GetGeneral().floatingBarX == 912 &&
+               restartedVm.GetSettings().GetGeneral().floatingBarY == 640,
+           "Restart must restore saved Floating Bar coordinates.");
+
+    std::filesystem::remove_all(tempDir, ec);
+}
+
+class FakeAutoStartBackend final : public IAutoStartBackend {
+public:
+    bool failNext = false;
+    bool enabled = false;
+    std::string lastCommand;
+
+    Status SetEnabled(bool wantEnabled, const std::string& commandLine) override {
+        if (failNext) {
+            failNext = false;
+            return Status::MakeError(StatusCode::InternalError, "Simulated registry failure.");
+        }
+        enabled = wantEnabled;
+        lastCommand = commandLine;
+        return Status::Ok();
+    }
+
+    Status IsEnabled(bool& outEnabled) const override {
+        outEnabled = enabled;
+        return Status::Ok();
+    }
+};
+
+void TestAutoStartBackendAndRollback() {
+    FakeAutoStartBackend backend;
+    StartupManager manager(backend);
+    AppViewModel vm;
+
+    Expect(!vm.GetSettings().GetGeneral().launchOnStartup,
+           "Default auto-start setting must be disabled until user enables it.");
+
+    Expect(vm.SetLaunchOnStartup(true, &manager, "C:\\Program Files\\ProbhatFeri\\bin\\ProbhatFeri.exe").IsOk(),
+           "Enabling auto-start via backend must succeed.");
+    Expect(backend.enabled &&
+               backend.lastCommand == "\"C:\\Program Files\\ProbhatFeri\\bin\\ProbhatFeri.exe\" --autostart",
+           "Auto-start command line must quote exe path and include --autostart.");
+    Expect(vm.GetSettings().GetGeneral().launchOnStartup,
+           "GeneralSettings.launchOnStartup must reflect enabled state.");
+
+    // Simulated OS registry failure must leave previous preference untouched.
+    backend.failNext = true;
+    Expect(!vm.SetLaunchOnStartup(false, &manager).IsOk(),
+           "Failed OS auto-start change must return error.");
+    Expect(vm.GetSettings().GetGeneral().launchOnStartup,
+           "Failed OS auto-start toggle must preserve previous preference.");
+    Expect(vm.GetStatusBanner().severity == StatusSeverity::Error,
+           "Failed OS auto-start toggle must surface error status banner.");
+
+    Expect(vm.SetLaunchOnStartup(false, &manager).IsOk(),
+           "Disabling auto-start must succeed.");
+    Expect(!backend.enabled && !vm.GetSettings().GetGeneral().launchOnStartup,
+           "Disabling auto-start must clear backend and preference.");
 }
 
 }  // namespace
@@ -171,6 +330,8 @@ int main() {
     TestLayoutSwitchingAndCards();
     TestFontPreviewsAndIsolation();
     TestShortcutsPersistenceAndAppInfo();
+    TestLifecycleAndStartupModes();
+    TestAutoStartBackendAndRollback();
 
     if (gFailures != 0) {
         std::cerr << "UiViewModelTests failed with " << gFailures << " error(s).\n";

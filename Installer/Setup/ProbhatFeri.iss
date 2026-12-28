@@ -36,6 +36,7 @@ CloseApplications=yes
 RestartApplications=no
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\bin\ProbhatFeri.exe
+SetupIconFile=..\..\Resources\Icons\probhat_feri.ico
 LicenseFile=..\FontLicense\FONT_LICENSES.md
 
 [Languages]
@@ -50,15 +51,17 @@ Source: "{#StageDir}\bin\ProbhatFeriIme.dll"; DestDir: "{app}\bin"; Flags: ignor
 Source: "{#StageDir}\Configuration\*"; DestDir: "{app}\Configuration"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\PROBHAT FERI Settings"; Filename: "{app}\bin\ProbhatFeri.exe"
+Name: "{group}\PROBHAT FERI"; Filename: "{app}\bin\ProbhatFeri.exe"
 Name: "{group}\Uninstall PROBHAT FERI"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\PROBHAT FERI"; Filename: "{app}\bin\ProbhatFeri.exe"; Tasks: desktopicon
 
 [Run]
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install-fonts.ps1"" -FontsRoot ""{app}\fonts"""; StatusMsg: "Installing approved open-source fonts..."; Flags: runhidden waituntilterminated
 Filename: "regsvr32.exe"; Parameters: "/s ""{app}\bin\ProbhatFeriIme.dll"""; StatusMsg: "Registering PROBHAT FERI Windows Input Method (TSF)..."; Flags: runhidden waituntilterminated
-Filename: "{app}\bin\ProbhatFeri.exe"; Description: "Launch PROBHAT FERI Settings"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\bin\ProbhatFeri.exe"; Description: "Launch PROBHAT FERI (Floating Bar)"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/IM ProbhatFeri.exe /F"; Flags: runhidden waituntilterminated; RunOnceId: "StopProbhatFeriApp"

@@ -94,7 +94,7 @@ AppInfoView AppViewModel::GetAppInfo() const {
     info.architectureSummary = std::string(str.aboutArchitectureNote);
     info.fontPolicySummary = std::string(str.aboutFontPolicyNote);
     info.bijoyAnsiNote = std::string(str.bijoyAnsiTableNote);
-    info.fontBinariesBundled = false;
+    info.fontBinariesBundled = true;
     return info;
 }
 
@@ -153,6 +153,65 @@ Status AppViewModel::SetUiLanguage(const std::string& languageCode) {
     auto general = settings_.GetGeneral();
     general.uiLanguage = languageCode;
     return UpdateGeneralSettings(general);
+}
+
+Status AppViewModel::SetInterfaceMode(settings::InterfaceMode mode) {
+    auto general = settings_.GetGeneral();
+    general.interfaceMode = mode;
+    const Status status = settings_.SetGeneral(general);
+    if (!status.IsOk()) {
+        SetStatus(StatusSeverity::Error, status.message);
+        return status;
+    }
+    SetStatus(
+        StatusSeverity::Success,
+        std::string(mode == settings::InterfaceMode::Taskbar
+                        ? GetStrings().statusModeTaskbar
+                        : GetStrings().statusModeFloating));
+    return Status::Ok();
+}
+
+Status AppViewModel::SetFloatingBarPosition(int x, int y) {
+    auto general = settings_.GetGeneral();
+    general.floatingBarX = x;
+    general.floatingBarY = y;
+    const Status status = settings_.SetGeneral(general);
+    if (!status.IsOk()) {
+        SetStatus(StatusSeverity::Error, status.message);
+    }
+    return status;
+}
+
+Status AppViewModel::SetLaunchOnStartup(
+    bool enabled,
+    settings::StartupManager* startupManager,
+    const std::string& exePath) {
+    settings::StartupManager localManager;
+    settings::StartupManager& mgr = (startupManager != nullptr) ? *startupManager : localManager;
+
+    const Status osStatus = mgr.SetAutoStartEnabled(enabled, exePath);
+    if (!osStatus.IsOk()) {
+        SetStatus(
+            StatusSeverity::Error,
+            std::string(GetStrings().statusAutoStartFailed) + " (" + osStatus.message + ")");
+        return osStatus;
+    }
+
+    auto general = settings_.GetGeneral();
+    general.launchOnStartup = enabled;
+    const Status status = settings_.SetGeneral(general);
+    if (!status.IsOk()) {
+        // Best-effort rollback of registry entry if preference update failed.
+        (void)mgr.SetAutoStartEnabled(!enabled, exePath);
+        SetStatus(StatusSeverity::Error, status.message);
+        return status;
+    }
+
+    SetStatus(
+        StatusSeverity::Success,
+        std::string(enabled ? GetStrings().statusAutoStartEnabled
+                            : GetStrings().statusAutoStartDisabled));
+    return Status::Ok();
 }
 
 Status AppViewModel::SetDefaultActiveEngine(EngineId engineId) {

@@ -1,27 +1,41 @@
 #pragma once
 
+#include "AppLifecycle.h"
 #include "AppViewModel.h"
+#include "FloatingBarWindow.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
 
+#include <memory>
 #include <vector>
 
 namespace probhat_feri::ui {
 
-// Clean, modular native Win32 desktop settings & tray host window for Windows 10/11.
-// Communicates strictly through AppViewModel without touching typing-engine internals.
+// Native Win32 host for PROBHAT FERI WINDOWS:
+// - Starts hidden (no large Main Application Window auto-opened; Section 13.1)
+// - Hosts strictly mutually exclusive Floating Bar Mode OR Taskbar Mode (Section 13.4)
+// - Opens Settings window strictly on demand; closing Settings keeps service active (Section 13.2)
+// - Uses authentic PROBHAT FERI logo icon everywhere (Section 13.6)
+// - Performs full shutdown only after user Exit Confirmation (Section 13.5)
 class DesktopWindow {
 public:
-    explicit DesktopWindow(AppViewModel& viewModel);
+    DesktopWindow(AppViewModel& viewModel, AppLifecycle& lifecycle);
     ~DesktopWindow();
 
     DesktopWindow(const DesktopWindow&) = delete;
     DesktopWindow& operator=(const DesktopWindow&) = delete;
 
-    [[nodiscard]] bool CreateAndShow(HINSTANCE hInstance, int nCmdShow);
+    [[nodiscard]] bool CreateAndStart(HINSTANCE hInstance);
     [[nodiscard]] int RunMessageLoop();
+
+    void ApplyInterfaceMode(settings::InterfaceMode mode);
+    void OpenSettingsWindow();
+    void HideSettingsWindow();
+    void RequestExitWithConfirmation();
+
+    [[nodiscard]] static UINT GetActivateMessageId() noexcept;
 
 private:
     static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -29,6 +43,7 @@ private:
 
     void CreateResources();
     void ReleaseResources();
+    void LoadAppIcons();
     void BuildControls();
     void RefreshAllText();
     void RefreshOverviewPanel();
@@ -43,6 +58,7 @@ private:
     void ShowTrayMenu();
     void AddTrayIcon();
     void RemoveTrayIcon();
+    void SyncActiveEngineIndicators();
 
     HWND AddControl(
         DWORD exStyle,
@@ -69,9 +85,15 @@ private:
     void UpdateFontPreviewControl();
 
     AppViewModel& viewModel_;
+    AppLifecycle& lifecycle_;
     HINSTANCE hInstance_ = nullptr;
     HWND hwnd_ = nullptr;
     UINT dpi_ = 96;
+    bool shuttingDown_ = false;
+
+    HICON appIconLarge_ = nullptr;
+    HICON appIconSmall_ = nullptr;
+    std::unique_ptr<FloatingBarWindow> floatingBar_;
 
     // GDI resources
     HFONT uiFont_ = nullptr;
@@ -132,6 +154,8 @@ private:
     HWND generalHeading_ = nullptr;
     HWND langCaption_ = nullptr;
     HWND langCombo_ = nullptr;
+    HWND interfaceModeCaption_ = nullptr;
+    HWND interfaceModeCombo_ = nullptr;
     HWND chkStartup_ = nullptr;
     HWND chkStatusIndicator_ = nullptr;
     HWND chkPreviewBar_ = nullptr;

@@ -38,11 +38,14 @@ const UiStrings kEnglishStrings{
     "Windows IME Notice: Font selections configure IME previews and preferences. They do not force Notepad, Word, or browsers to change document fonts.",
     "Restricted (Proprietary): SutonnyMJ must NOT be bundled without written permission from Ananda Computers. Install licensed copies directly in Windows.",
     "Unverified: Nikosh redistribution terms must be verified before bundling into the installer.",
-    "Redistributable license verified; binary font files are not bundled in the repository yet.",
+    "Redistributable license verified and bundled (Noto Sans Bengali, Hind Siliguri, Inter, Roboto).",
 
     "General Preferences",
     "Interface Language:",
-    "Launch on Windows startup",
+    "Start PROBHAT FERI with Windows",
+    "Startup & Interface Mode:",
+    "Floating Bar Mode (Default)",
+    "Taskbar Mode (Tray Logo Only)",
     "Show active layout status indicator",
     "Show composition preview bar",
     "Play subtle sound feedback on switch",
@@ -63,10 +66,15 @@ const UiStrings kEnglishStrings{
     "Version:",
     "Platform:",
     "Modular C++20 native Windows TSF IME with three independent input engines (PROBHAT FERI, BIJOY 52, ENGLISH).",
-    "No .ttf/.otf font binaries are bundled yet. Only verified redistributable fonts may be packaged in the installer.",
+    "Bundles 4 license-verified open-source fonts (Noto Sans Bengali, Hind Siliguri, Inter, Roboto). SutonnyMJ and unverified Nikosh are excluded.",
 
     "Open PROBHAT FERI Settings",
-    "Exit",
+    "Show Floating Bar",
+    "Switch to Taskbar Mode",
+    "Exit PROBHAT FERI",
+    "PROBHAT FERI — Drag logo to move",
+    "Exit PROBHAT FERI",
+    "Are you sure you want to exit PROBHAT FERI? The Floating Bar, Taskbar icon, and helper session will be safely closed.",
 
     "Ready.",
     "Preferences saved.",
@@ -75,7 +83,12 @@ const UiStrings kEnglishStrings{
     "Shortcut updated.",
     "Defaults restored.",
     "Active layout switched.",
-    "Cannot switch to a disabled layout."
+    "Cannot switch to a disabled layout.",
+    "Windows auto-start enabled.",
+    "Windows auto-start disabled.",
+    "Failed to update Windows auto-start setting.",
+    "Floating Bar Mode active.",
+    "Taskbar Mode active."
 };
 
 const UiStrings kBengaliStrings{
@@ -112,11 +125,14 @@ const UiStrings kBengaliStrings{
     "Windows IME নোট: এই ফন্ট সেটিংস IME প্রিভিউ ও পছন্দ নিয়ন্ত্রণ করে। এটি Notepad, Word বা ব্রাউজারের ডকুমেন্ট ফন্ট জোর করে পরিবর্তন করে না।",
     "সংরক্ষিত (প্রোপ্রাইটারি): লিখিত অনুমতি ছাড়া SutonnyMJ বান্ডেল করা নিষিদ্ধ। বৈধ কপি সরাসরি Windows-এ ইনস্টল করুন।",
     "অযাচাইকৃত: ইনস্টলারে যুক্ত করার আগে Nikosh-এর পুনর্বিতরণ লাইসেন্স যাচাই করা আবশ্যক।",
-    "পুনর্বিতরণ লাইসেন্স যাচাইকৃত; তবে ফন্ট বাইনারি এখনো রিপোজিটরিতে যুক্ত করা হয়নি।",
+    "পুনর্বিতরণ লাইসেন্স যাচাইকৃত ও সংযুক্ত (Noto Sans Bengali, Hind Siliguri, Inter, Roboto)।",
 
     "সাধারণ সেটিংস",
     "ইন্টারফেস ভাষা:",
-    "Windows চালুর সময় স্বয়ংক্রিয়ভাবে চালু করুন",
+    "Start PROBHAT FERI with Windows (উইন্ডোজের সাথে চালু করুন)",
+    "স্টার্টআপ ও ইন্টারফেস মোড:",
+    "ফ্লোটিং বার মোড (ডিফল্ট)",
+    "টাস্কবার মোড (শুধু লোগো আইকন)",
     "সক্রিয় লেআউট স্ট্যাটাস ইন্ডিকেটর দেখান",
     "কম্পোজিশন প্রিভিউ বার দেখান",
     "লেআউট পরিবর্তনে হালকা সাউন্ড ফিডব্যাক",
@@ -137,10 +153,15 @@ const UiStrings kBengaliStrings{
     "সংস্করণ:",
     "প্ল্যাটফর্ম:",
     "তিনটি স্বাধীন ইনপুট ইঞ্জিনসহ (প্রভাতফেরী, বিজয় ৫২, English) মডুলার C++20 নেটিভ Windows TSF IME।",
-    "এখনো কোনো .ttf/.otf ফন্ট বাইনারি বান্ডেল করা হয়নি। কেবল যাচাইকৃত পুনর্বিতরণযোগ্য ফন্টই ইনস্টলারে যুক্ত করা যাবে।",
+    "৪টি লাইসেন্স-যাচাইকৃত ওপেন-সোর্স ফন্ট সংযুক্ত (Noto Sans Bengali, Hind Siliguri, Inter, Roboto)। SutonnyMJ ও অযাচাইকৃত Nikosh বাদ রাখা হয়েছে।",
 
     "প্রভাতফেরী সেটিংস খুলুন",
-    "বন্ধ করুন",
+    "ফ্লোটিং বার দেখান",
+    "টাস্কবার মোডে নিন",
+    "প্রভাতফেরী বন্ধ করুন",
+    "প্রভাতফেরী — সরাতে লোগো ড্র্যাগ করুন",
+    "প্রভাতফেরী বন্ধ নিশ্চিতকরণ",
+    "আপনি কি নিশ্চিত যে প্রভাতফেরী বন্ধ করতে চান? ফ্লোটিং বার, টাস্কবার আইকন এবং সংশ্লিষ্ট হেল্পার সেশন নিরাপদে বন্ধ করা হবে।",
 
     "প্রস্তুত।",
     "সেটিংস সংরক্ষিত হয়েছে।",
@@ -149,7 +170,12 @@ const UiStrings kBengaliStrings{
     "শর্টকাট হালনাগাদ হয়েছে।",
     "ডিফল্ট সেটিংস ফিরিয়ে আনা হয়েছে।",
     "সক্রিয় লেআউট পরিবর্তিত হয়েছে।",
-    "নিষ্ক্রিয় লেআউটে পরিবর্তন করা যাবে না।"
+    "নিষ্ক্রিয় লেআউটে পরিবর্তন করা যাবে না।",
+    "Windows অটো-স্টার্ট চালু হয়েছে।",
+    "Windows অটো-স্টার্ট বন্ধ হয়েছে।",
+    "Windows অটো-স্টার্ট সেটিং পরিবর্তন করা যায়নি।",
+    "ফ্লোটিং বার মোড সক্রিয়।",
+    "টাস্কবার মোড সক্রিয়।"
 };
 
 }  // namespace

@@ -3,6 +3,7 @@
 #include "CommonTypes.h"
 #include "FontController.h"
 #include "SettingsController.h"
+#include "StartupManager.h"
 #include "UiStrings.h"
 
 #include <cstdint>
@@ -88,6 +89,12 @@ public:
 
     Status UpdateGeneralSettings(const settings::GeneralSettings& general);
     Status SetUiLanguage(const std::string& languageCode);
+    Status SetInterfaceMode(settings::InterfaceMode mode);
+    Status SetFloatingBarPosition(int x, int y);
+    Status SetLaunchOnStartup(
+        bool enabled,
+        settings::StartupManager* startupManager = nullptr,
+        const std::string& exePath = {});
     Status SetDefaultActiveEngine(EngineId engineId);
     Status SetEngineEnabled(EngineId engineId, bool enabled);
     Status SetBijoyOutputMode(bijoy::BijoyOutputMode mode);

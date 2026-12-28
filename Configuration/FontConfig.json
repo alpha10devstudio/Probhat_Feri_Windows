@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "Font preferences are independent per engine and apply to IME UI/preview configuration. Installing fonts does not globally override target application document fonts. No .ttf/.otf/.ttc font binaries are bundled in the repository yet.",
+  "note": "Font preferences are independent per engine and apply to IME UI/preview configuration. Installing fonts does not globally override target application document fonts. Four license-verified open-source fonts (Noto Sans Bengali, Hind Siliguri, Inter, Roboto) are bundled with official license files; SutonnyMJ and Nikosh remain excluded.",
   "licenseInventoryFile": "Installer/FontLicense/FONT_LICENSES.md",
   "collections": {
     "provat_feri": {
@@ -17,10 +17,10 @@
         "Nirmala UI",
         "Vrinda"
       ],
-      "licenseVerificationStatus": "partial_verified_binaries_not_bundled",
+      "licenseVerificationStatus": "verified_open_source_bundled_nikosh_excluded",
       "fontLicenses": {
-        "Noto Sans Bengali": "verified_redistributable_sil_ofl_1_1_not_bundled",
-        "Hind Siliguri": "verified_redistributable_sil_ofl_1_1_not_bundled",
+        "Noto Sans Bengali": "verified_redistributable_sil_ofl_1_1_bundled",
+        "Hind Siliguri": "verified_redistributable_sil_ofl_1_1_bundled",
         "Nikosh": "unknown_unverified_do_not_bundle"
       }
     },
@@ -52,10 +52,10 @@
         "Segoe UI",
         "Arial"
       ],
-      "licenseVerificationStatus": "verified_redistributable_binaries_not_bundled",
+      "licenseVerificationStatus": "verified_redistributable_bundled",
       "fontLicenses": {
-        "Inter": "verified_redistributable_sil_ofl_1_1_not_bundled",
-        "Roboto": "verified_redistributable_apache_2_0_not_bundled"
+        "Inter": "verified_redistributable_sil_ofl_1_1_bundled",
+        "Roboto": "verified_redistributable_apache_2_0_bundled"
       }
     }
   }
