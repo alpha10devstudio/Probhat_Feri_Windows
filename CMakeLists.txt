@@ -68,8 +68,24 @@ target_sources(probhat_feri_shared INTERFACE
 )
 
 # ---------------------------------------------------------------------------
+# Phase 02: Main Controller (OS-independent core coordinator)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_main_controller STATIC
+    MainController/StateManager.cpp
+    MainController/EngineManager.cpp
+    MainController/HotkeyManager.cpp
+    MainController/InputRouter.cpp
+    MainController/Controller.cpp
+)
+target_include_directories(probhat_feri_main_controller PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/MainController"
+)
+target_link_libraries(probhat_feri_main_controller PUBLIC
+    probhat_feri_shared
+)
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 02: MainController/
 #   Phase 03: WindowsIME/ (TSF COM DLL - WIN32 only)
 #   Phase 04: Engines/ProvatFeri/
 #   Phase 05: Engines/Bijoy52/
@@ -96,5 +112,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME FoundationInterfaceTests
         COMMAND foundation_interface_tests
+    )
+
+    add_executable(main_controller_tests
+        Tests/IntegrationTests/MainControllerTests.cpp
+    )
+    target_link_libraries(main_controller_tests PRIVATE
+        probhat_feri_main_controller
+    )
+
+    add_test(
+        NAME MainControllerTests
+        COMMAND main_controller_tests
     )
 endif()
