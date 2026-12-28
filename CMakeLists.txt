@@ -202,8 +202,35 @@ if(WIN32)
 endif()
 
 # ---------------------------------------------------------------------------
+# Phase 09: Settings System (general, layout, font, hotkey, JSON persistence)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_settings STATIC
+    Settings/GeneralSettings.cpp
+    Settings/LayoutSettings.cpp
+    Settings/FontSettings.cpp
+    Settings/HotkeySettings.cpp
+    Settings/UserPreferences.cpp
+    Settings/SettingsController.cpp
+)
+target_include_directories(probhat_feri_settings PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Settings"
+)
+target_link_libraries(probhat_feri_settings PUBLIC
+    probhat_feri_shared
+    probhat_feri_main_controller
+    probhat_feri_engine_bijoy
+    probhat_feri_font_manager
+)
+if(WIN32)
+    target_link_libraries(probhat_feri_settings PRIVATE
+        shell32
+        ole32
+        uuid
+    )
+endif()
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 09: Settings/
 #   Phase 10: Desktop UI
 #   Phase 12: Installer (PROBHAT-FERI-Setup.exe / PROBHAT-FERI.msi)
 # ---------------------------------------------------------------------------
@@ -314,5 +341,17 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME FontManagerTests
         COMMAND font_manager_tests
+    )
+
+    add_executable(settings_tests
+        Tests/IntegrationTests/SettingsTests.cpp
+    )
+    target_link_libraries(settings_tests PRIVATE
+        probhat_feri_settings
+    )
+
+    add_test(
+        NAME SettingsTests
+        COMMAND settings_tests
     )
 endif()
