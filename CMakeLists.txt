@@ -102,8 +102,11 @@ target_link_libraries(probhat_feri_ime_core PUBLIC
 )
 
 if(WIN32)
-    add_library(probhat_feri_ime SHARED
+    target_sources(probhat_feri_ime_core PRIVATE
         WindowsIME/EditSession.cpp
+    )
+
+    add_library(probhat_feri_ime SHARED
         WindowsIME/InputMethodRegistration.cpp
         WindowsIME/TextService.cpp
         WindowsIME/ProbhatFeriIme.def

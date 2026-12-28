@@ -75,7 +75,9 @@ Phase 01 ও Phase 02 প্রজেক্ট মালিকের মাধ�
   - `FoundationInterfaceTests`: পাস (`0 failures`)
   - `MainControllerTests`: পাস (`0 failures`)
   - `WindowsImeCoreTests`: পাস (`0 failures`)
-- **Phase 03 Windows `ProbhatFeriIme.dll` (TSF COM + MSVC):** এই Linux কনটেইনারে Windows SDK/MSVC না থাকায় এখনো কম্পাইল হয়নি; GitHub Actions-এ পুশ করে যাচাই করতে হবে।
+- **Phase 03 Windows `ProbhatFeriIme.dll` (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0):**
+  - `ProbhatFeriIme.dll` প্রথম চেষ্টাতেই কোনো warning/error ছাড়াই সফলভাবে কম্পাইল ও লিংক হয়েছে (`[15/20] Linking CXX shared library ProbhatFeriIme.dll`)।
+  - `windows_ime_core_tests.exe`-এ `EditSession::Request` সংক্রান্ত ১টি `LNK2019` লিংক এরর পাওয়া গিয়েছিল; `CMakeLists.txt`-এ `WIN32`-এর অধীনে `WindowsIME/EditSession.cpp`-কে `probhat_feri_ime_core`-এ সরিয়ে সংশোধন করা হয়েছে। পুনরায় GitHub Actions চালিয়ে যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
