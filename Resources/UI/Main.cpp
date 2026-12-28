@@ -45,8 +45,9 @@ int APIENTRY wWinMain(HINSTANCE hInstance,
         if (selected == probhat_feri::EngineId::None) {
             return probhat_feri::Status::Ok();
         }
-        return mainController.GetStateManager().SetState(
+        mainController.GetStateManager().SetControllerState(
             probhat_feri::ControllerState::Ready);
+        return probhat_feri::Status::Ok();
     };
     hooks.applyInterfaceMode = [&windowPtr](probhat_feri::settings::InterfaceMode mode) {
         if (windowPtr != nullptr) {

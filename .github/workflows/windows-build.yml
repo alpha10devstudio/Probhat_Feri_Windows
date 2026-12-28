@@ -85,6 +85,11 @@ jobs:
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
+          $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
+          New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+          $logFile = Join-Path $logDir "configure.log"
+          $ErrorActionPreference = "Continue"
+
           if (Get-Command ninja -ErrorAction SilentlyContinue) {
             Write-Host "Using generator: Ninja (with MSVC cl.exe)"
             "multi_config=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -93,7 +98,7 @@ jobs:
               -DCMAKE_CXX_COMPILER=cl `
               -DCMAKE_CXX_STANDARD=20 `
               -DCMAKE_CXX_STANDARD_REQUIRED=ON `
-              -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+              -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}" 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
           } else {
             $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
             $vsMajor = $null
@@ -114,7 +119,7 @@ jobs:
                 -G "$generator" `
                 -A "${{ env.TARGET_ARCH }}" `
                 -DCMAKE_CXX_STANDARD=20 `
-                -DCMAKE_CXX_STANDARD_REQUIRED=ON
+                -DCMAKE_CXX_STANDARD_REQUIRED=ON 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
             } else {
               Write-Host "Using generator: NMake Makefiles (with MSVC cl.exe)"
               "multi_config=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -123,78 +128,120 @@ jobs:
                 -DCMAKE_CXX_COMPILER=cl `
                 -DCMAKE_CXX_STANDARD=20 `
                 -DCMAKE_CXX_STANDARD_REQUIRED=ON `
-                -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}"
+                -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}" 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
             }
+          }
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            "Configure CMake" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
+            exit $exitCode
           }
 
       - name: Build project
+        id: build
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
+          $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
+          New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+          $logFile = Join-Path $logDir "build.log"
+          $ErrorActionPreference = "Continue"
+
           if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
-            cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --parallel
+            cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --parallel 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
           } else {
-            cmake --build "${{ env.BUILD_DIR }}" --parallel
+            cmake --build "${{ env.BUILD_DIR }}" --parallel 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
+          }
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            "Build project" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
+            exit $exitCode
           }
 
       - name: Run unit tests (CTest)
+        id: test
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
+          $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
+          New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+          $logFile = Join-Path $logDir "test.log"
+          $ErrorActionPreference = "Continue"
+
           if (Test-Path "${{ env.BUILD_DIR }}/CTestTestfile.cmake") {
             if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
-              ctest --test-dir "${{ env.BUILD_DIR }}" -C "${{ env.BUILD_TYPE }}" --output-on-failure
+              ctest --test-dir "${{ env.BUILD_DIR }}" -C "${{ env.BUILD_TYPE }}" --output-on-failure 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
             } else {
-              ctest --test-dir "${{ env.BUILD_DIR }}" --output-on-failure
+              ctest --test-dir "${{ env.BUILD_DIR }}" --output-on-failure 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
+            }
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0) {
+              "Run unit tests (CTest)" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
+              exit $exitCode
             }
           } else {
             Write-Host "No CTest targets configured yet."
           }
 
       - name: Stage release files & build installers (PROBHAT-FERI-Setup.exe / Portable ZIP)
+        id: installer
         if: steps.readiness.outputs.ready == 'true'
         shell: pwsh
         run: |
-          $stageDir = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "stage"
-          if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
+          $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
+          New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+          $logFile = Join-Path $logDir "installer.log"
+          $ErrorActionPreference = "Continue"
 
-          if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
-            cmake --install "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --prefix "$stageDir"
-          } else {
-            cmake --install "${{ env.BUILD_DIR }}" --prefix "$stageDir"
-          }
+          try {
+            $stageDir = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "stage"
+            if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
 
-          if (Test-Path "$stageDir\bin\ProbhatFeri.exe") {
-            # Create optional portable ZIP (strictly no PDBs, no unauthorized fonts).
-            $portableZip = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "PROBHAT-FERI-Portable.zip"
-            if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
-            Compress-Archive -Path "$stageDir\*" -DestinationPath $portableZip -CompressionLevel Optimal
-            Write-Host "Built: $portableZip"
-
-            # Build primary EXE installer via Inno Setup 6 (preinstalled on windows-latest or installed via choco).
-            $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
-            if (-not $iscc) {
-              $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-              if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
-            }
-            if (-not $iscc) {
-              Write-Host "Inno Setup not found; installing via Chocolatey..."
-              choco install innosetup -y --no-progress | Out-Null
-              $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-              if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
-            }
-            if ($iscc) {
-              $outDir = (Resolve-Path "${{ env.BUILD_DIR }}").Path
-              & $iscc "/DStageDir=$stageDir" "/DOutputDirPath=$outDir" "/DAppVersion=0.1.0" "Installer\Setup\ProbhatFeri.iss"
-              if ($LASTEXITCODE -ne 0) {
-                throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
-              }
-              Write-Host "Built: $outDir\PROBHAT-FERI-Setup.exe"
+            if ("${{ steps.configure.outputs.multi_config }}" -eq "true") {
+              cmake --install "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}" --prefix "$stageDir" 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile -Append
             } else {
-              Write-Warning "ISCC.exe not available; skipping PROBHAT-FERI-Setup.exe."
+              cmake --install "${{ env.BUILD_DIR }}" --prefix "$stageDir" 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile -Append
             }
-          } else {
-            Write-Warning "Staged ProbhatFeri.exe not found; skipping installer packaging."
+            if ($LASTEXITCODE -ne 0) {
+              throw "cmake --install failed with exit code $LASTEXITCODE"
+            }
+
+            if (Test-Path "$stageDir\bin\ProbhatFeri.exe") {
+              # Create optional portable ZIP (strictly no PDBs, no unauthorized fonts).
+              $portableZip = Join-Path (Resolve-Path "${{ env.BUILD_DIR }}").Path "PROBHAT-FERI-Portable.zip"
+              if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
+              Compress-Archive -Path "$stageDir\*" -DestinationPath $portableZip -CompressionLevel Optimal
+              Write-Host "Built: $portableZip"
+
+              # Build primary EXE installer via Inno Setup 6 (preinstalled on windows-latest or installed via choco).
+              $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+              if (-not $iscc) {
+                $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+                if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
+              }
+              if (-not $iscc) {
+                Write-Host "Inno Setup not found; installing via Chocolatey..."
+                choco install innosetup -y --no-progress | Out-Null
+                $defaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+                if (Test-Path $defaultIscc) { $iscc = $defaultIscc }
+              }
+              if ($iscc) {
+                $outDir = (Resolve-Path "${{ env.BUILD_DIR }}").Path
+                & $iscc "/DStageDir=$stageDir" "/DOutputDirPath=$outDir" "/DAppVersion=0.1.0" "Installer\Setup\ProbhatFeri.iss" 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile -Append
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
+                }
+                Write-Host "Built: $outDir\PROBHAT-FERI-Setup.exe"
+              } else {
+                Write-Warning "ISCC.exe not available; skipping PROBHAT-FERI-Setup.exe."
+              }
+            } else {
+              Write-Warning "Staged ProbhatFeri.exe not found; skipping installer packaging."
+            }
+          } catch {
+            $_ | Out-String | Tee-Object -FilePath $logFile -Append | Out-Host
+            "Stage release files & build installers" | Out-File -FilePath (Join-Path $logDir "failed-step.txt") -Encoding utf8
+            exit 1
           }
 
       - name: Detect real build outputs
@@ -283,14 +330,100 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          $summary = $env:GITHUB_STEP_SUMMARY
+          $logDir = Join-Path $env:RUNNER_TEMP "pf-logs"
+          $fence = '```'
+
           if ("${{ steps.readiness.outputs.ready }}" -ne "true") {
-            "### PROBHAT FERI WINDOWS Build — Pending Phase 01" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "CMakeLists.txt has not been created yet. No build or artifacts were generated." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "### PROBHAT FERI WINDOWS Build — Pending Phase 01" | Out-File -FilePath $summary -Append -Encoding utf8
+            "CMakeLists.txt has not been created yet. No build or artifacts were generated." | Out-File -FilePath $summary -Append -Encoding utf8
           } else {
-            "### PROBHAT FERI WINDOWS Build Summary" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "- Binaries (EXE/DLL): ${{ steps.outputs.outputs.has_binaries }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "- EXE Installer (PROBHAT-FERI-Setup.exe): ${{ steps.outputs.outputs.has_setup }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "- MSI Installer (PROBHAT-FERI.msi): ${{ steps.outputs.outputs.has_msi }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "- Portable ZIP (optional): ${{ steps.outputs.outputs.has_portable }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            "- PDB Symbols (debug only): ${{ steps.outputs.outputs.has_pdbs }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            $hasBin = if ("${{ steps.outputs.outputs.has_binaries }}") { "${{ steps.outputs.outputs.has_binaries }}" } else { "false" }
+            $hasSetup = if ("${{ steps.outputs.outputs.has_setup }}") { "${{ steps.outputs.outputs.has_setup }}" } else { "false" }
+            $hasMsi = if ("${{ steps.outputs.outputs.has_msi }}") { "${{ steps.outputs.outputs.has_msi }}" } else { "false" }
+            $hasPortable = if ("${{ steps.outputs.outputs.has_portable }}") { "${{ steps.outputs.outputs.has_portable }}" } else { "false" }
+            $hasPdbs = if ("${{ steps.outputs.outputs.has_pdbs }}") { "${{ steps.outputs.outputs.has_pdbs }}" } else { "false" }
+
+            "### PROBHAT FERI WINDOWS Build Summary" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- **Result**: ${{ job.status }}" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- Binaries (EXE/DLL): $hasBin" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- EXE Installer (PROBHAT-FERI-Setup.exe): $hasSetup" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- MSI Installer (PROBHAT-FERI.msi): $hasMsi" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- Portable ZIP (optional): $hasPortable" | Out-File -FilePath $summary -Append -Encoding utf8
+            "- PDB Symbols (debug only): $hasPdbs" | Out-File -FilePath $summary -Append -Encoding utf8
+
+            $failedStepFile = Join-Path $logDir "failed-step.txt"
+            $failedStep = if (Test-Path $failedStepFile) { (Get-Content $failedStepFile -Raw).Trim() } else { "" }
+
+            $candidateLog = $null
+            if ("${{ steps.configure.outcome }}" -eq "failure") {
+              if (-not $failedStep) { $failedStep = "Configure CMake" }
+              $candidateLog = Join-Path $logDir "configure.log"
+            } elseif ("${{ steps.build.outcome }}" -eq "failure") {
+              if (-not $failedStep) { $failedStep = "Build project" }
+              $candidateLog = Join-Path $logDir "build.log"
+            } elseif ("${{ steps.test.outcome }}" -eq "failure") {
+              if (-not $failedStep) { $failedStep = "Run unit tests (CTest)" }
+              $candidateLog = Join-Path $logDir "test.log"
+            } elseif ("${{ steps.installer.outcome }}" -eq "failure") {
+              if (-not $failedStep) { $failedStep = "Stage release files & build installers" }
+              $candidateLog = Join-Path $logDir "installer.log"
+            }
+
+            if ($failedStep -or "${{ job.status }}" -eq "failure") {
+              "" | Out-File -FilePath $summary -Append -Encoding utf8
+              "### Build Error Details" | Out-File -FilePath $summary -Append -Encoding utf8
+              if ($failedStep) {
+                "**Failed step:** ``$failedStep``" | Out-File -FilePath $summary -Append -Encoding utf8
+              }
+
+              if ($candidateLog -and (Test-Path $candidateLog)) {
+                $lines = @(Get-Content -Path $candidateLog)
+                $errorPattern = 'FAILED:|error\s+[A-Z]+\d+:|fatal error|CMake Error|The following tests FAILED|ninja:\s+build stopped|Error\s+\d+|:\s*error:|Exception|failed with exit code'
+                $matchedIndices = New-Object 'System.Collections.Generic.SortedSet[int]'
+                for ($i = 0; $i -lt $lines.Count; $i++) {
+                  if ($lines[$i] -match $errorPattern) {
+                    $start = [Math]::Max(0, $i - 1)
+                    $end = [Math]::Min($lines.Count - 1, $i + 2)
+                    for ($j = $start; $j -le $end; $j++) {
+                      [void]$matchedIndices.Add($j)
+                    }
+                  }
+                }
+
+                $errorBlock = if ($matchedIndices.Count -gt 0) {
+                  ($matchedIndices | Select-Object -First 120 | ForEach-Object { $lines[$_] }) -join "`n"
+                } else {
+                  ($lines | Select-Object -Last 60) -join "`n"
+                }
+
+                if ($errorBlock.Length -gt 35000) {
+                  $errorBlock = $errorBlock.Substring(0, 35000) + "`n... (truncated)"
+                }
+
+                "" | Out-File -FilePath $summary -Append -Encoding utf8
+                "Copy the error directly from the box below:" | Out-File -FilePath $summary -Append -Encoding utf8
+                "${fence}text" | Out-File -FilePath $summary -Append -Encoding utf8
+                $errorBlock | Out-File -FilePath $summary -Append -Encoding utf8
+                $fence | Out-File -FilePath $summary -Append -Encoding utf8
+
+                if ($lines.Count -gt 0) {
+                  $tailBlock = ($lines | Select-Object -Last 120) -join "`n"
+                  if ($tailBlock.Length -gt 35000) {
+                    $tailBlock = $tailBlock.Substring($tailBlock.Length - 35000)
+                  }
+                  "" | Out-File -FilePath $summary -Append -Encoding utf8
+                  "<details><summary>Full failing step log (last 120 lines)</summary>" | Out-File -FilePath $summary -Append -Encoding utf8
+                  "" | Out-File -FilePath $summary -Append -Encoding utf8
+                  "${fence}text" | Out-File -FilePath $summary -Append -Encoding utf8
+                  $tailBlock | Out-File -FilePath $summary -Append -Encoding utf8
+                  $fence | Out-File -FilePath $summary -Append -Encoding utf8
+                  "" | Out-File -FilePath $summary -Append -Encoding utf8
+                  "</details>" | Out-File -FilePath $summary -Append -Encoding utf8
+                }
+              } else {
+                "" | Out-File -FilePath $summary -Append -Encoding utf8
+                "No captured log file was found for the failing step. Please check the job log tab." | Out-File -FilePath $summary -Append -Encoding utf8
+              }
+            }
           }
