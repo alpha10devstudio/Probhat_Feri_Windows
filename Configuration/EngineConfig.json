@@ -12,7 +12,7 @@
       "encoding": "unicode_utf16",
       "languageTag": "bn-BD",
       "enabled": true,
-      "sourceStatus": "pending_phase_04_android_port"
+      "sourceStatus": "implemented_phase_04_verified"
     },
     {
       "id": "bijoy_52",
@@ -21,7 +21,7 @@
       "encoding": "bijoy_ansi_and_unicode",
       "languageTag": "bn-BD",
       "enabled": true,
-      "sourceStatus": "pending_phase_05_verified_spec"
+      "sourceStatus": "implemented_phase_05_unicode_verified_ansi_table_pending"
     },
     {
       "id": "english",

@@ -2,9 +2,9 @@
 
 ## বর্তমান উন্নয়ন পর্যায়
 
-**Phase 04 — PROBHAT FERI Engine (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
+**Phase 05 — BIJOY 52 Engine (কোড ও Linux GCC টেস্ট সম্পন্ন; Windows GitHub Actions যাচাই বাকি)**
 
-Phase 01, Phase 02 ও Phase 03 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 04-এ বিদ্যমান Android সোর্স (`app/src/main/java/com/alpha10/probhatferi/`) থেকে PROBHAT FERI বাংলা ইউনিকোড টাইপিং লজিক C++20-এ পোর্ট করা হয়েছে (`Engines/ProvatFeri/`) এবং `ProvatFeriEngineTests.cpp` সম্পন্ন হয়েছে।
+Phase 01–04 প্রজেক্ট মালিকের মাধ্যমে Windows GitHub Actions-এ সফলভাবে যাচাইকৃত হয়েছে (VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)। Phase 05-এ প্রজেক্ট মালিক প্রদত্ত অফিসিয়াল **বিজয় নির্দেশিকা ২০২৫ সংস্করণ** (`Bijoy_Bangla_Typing_Nirdeshika__1__25926290.pdf`, পৃষ্ঠা ২, ৪–৫, ৯–১২, ২৭) থেকে যাচাইকৃত BIJOY 52 কী ম্যাপিং, কম্পোজার, টেবিল-ড্রিভেন `EncodingConverter` এবং স্বাধীন `BijoyEngine` বাস্তবায়ন করা হয়েছে।
 
 ## প্রধান সিদ্ধান্ত ও বর্তমান অবস্থা
 
@@ -32,60 +32,65 @@ Phase 01, Phase 02 ও Phase 03 প্রজেক্ট মালিকের �
 - `WindowsIME/{InputMethodRegistration,EditSession,TextStore,CompositionManager,TSFIntegration,TextService}.{h,cpp}`, `WindowsIME/ProbhatFeriIme.def`, এবং `Tests/IntegrationTests/WindowsImeCoreTests.cpp`।
 - Windows GitHub Actions-এ `ProbhatFeriIme.dll` ও ৩টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
 
-### Phase 04 — PROBHAT FERI Engine (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
-- Android রেফারেন্স থেকে পোর্ট: `layout/ProbhatBanglaLayout.kt`, `typing/UnicodeComposer.kt`, `data/KeyModel.kt`, `ime/ProbhatFeriImeService.kt` (`mapPhysicalKeyToBangla`), এবং `test/.../ProbhatBanglaLayoutTest.kt`।
-- `Engines/ProvatFeri/ProvatConfig.{h,cpp}` — PROBHAT FERI-এর স্বাধীন কনফিগারেশন (Bengali digits, double-hasanta `র‍্য`, pre-kar reordering, hasanta-aware backspace, default font)।
-- `Engines/ProvatFeri/KeyMapping.{h,cpp}` — ২৬টি অক্ষর কী (`KeyQ`–`KeyM`) এবং আনশিফটেড সংখ্যা (`0`–`9` → `০`–`৯`) ম্যাপিং। Android সোর্সে অযাচাইকৃত ৪টি কী (`KeyQ`, `KeyW`, `KeyP`, `KeyF`) `verified = false` হিসেবে সংরক্ষিত। শিফটেড সংখ্যা সারি ও ফিজিক্যাল পাংচুয়েশন কী (`[ ] \ ' ; , . /`) আনম্যাপড রাখা হয়েছে।
-- `Engines/ProvatFeri/Composer.{h,cpp}` — `UnicodeComposer.kt`-এর Rule 0–5: প্রি-কার+হসন্ত+কার → প্রি-কার+স্বরবর্ণ, ডাবল-হসন্ত `র+্+্` → `র‍্য` (`ZWJ` সহ; একক `র+্+য` রেফই থাকে), হসন্ত+কার → স্বরবর্ণ (`আ..ঔ`), `অ+া → আ`, `ে+া → ো`, `ে+ৗ → ৌ`, প্রি-কার রিঅর্ডারিং, এবং হসন্ত/ZWJ-সচেতন ও সারোগেট-সেফ ব্যাকস্পেস দৈর্ঘ্য নির্ণয়।
-- `Engines/ProvatFeri/ProvatEngine.{h,cpp}` — `IEngine` বাস্তবায়ন, নিজস্ব প্রাইভেট কম্পোজিশন বাফার, `CapsLock` শিফট-লেয়ার উল্টাবে না, `Ctrl`/`Alt`/`AltGr`/`Meta` পাস-থ্রু, `VK_BACK` (হসন্ত/ZWJ-সচেতন), `VK_ESCAPE`, `VK_SPACE` (কমিট+স্পেস), `VK_RETURN`/`VK_TAB`/নেভিগেশন বাউন্ডারি কী (বর্তমানে কমিট ও কনজিউম; বাস্তব অ্যাপ টেস্টের সময় Phase 11-এ পাস-থ্রু-উইথ-কমিট রিফাইনমেন্ট বিবেচনা করা হবে)।
-- `Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp` — কী ম্যাপিং, স্বরবর্ণ/যৌগিক কার, প্রি-কার ও Rule 0, `র‍্য`/রেফ, ব্যাকস্পেস দৈর্ঘ্য, এবং `MainController::Controller` ইন্টিগ্রেশন (`Ctrl+Alt+P`/`E` সুইচে কম্পোজিশন ফ্লাশ) টেস্ট।
-- `CMakeLists.txt`-এ `probhat_feri_engine_provat` (STATIC) এবং `provat_feri_engine_tests` (CTest) যুক্ত করা হয়েছে।
+### Phase 04 — PROBHAT FERI Engine (সম্পন্ন ও যাচাইকৃত)
+- `Engines/ProvatFeri/{ProvatConfig,KeyMapping,Composer,ProvatEngine}.{h,cpp}` এবং `Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp`।
+- Windows GitHub Actions-এ `probhat_feri_engine_provat` ও ৪টি CTest স্যুট সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন)।
+
+### Phase 05 — BIJOY 52 Engine (কোড ও GCC টেস্ট সম্পন্ন; Windows যাচাই বাকি)
+- রেফারেন্স: `public/assets/aistudio/Bijoy_Bangla_Typing_Nirdeshika__1__25926290.pdf` (বিজয় নির্দেশিকা ২০২৫ সংস্করণ, পৃষ্ঠা ২, ৪–৫, ৯–১২, ২৭)।
+- `Engines/Bijoy52/BijoyConfig.{h,cpp}` — স্বাধীন কনফিগারেশন (`Unicode` ও `ClassicAnsi` মোড, প্রি-কার, রেফ, কম্পোজিট কার, লিংক-কী স্বরবর্ণ, `র‍্য` ZWJ অপশন, ডিফল্ট ফন্ট `SutonnyMJ`)।
+- `Engines/Bijoy52/KeyMapping.{h,cpp}` — ২৬টি অক্ষর কী (`Q`–`M`), ১০টি সংখ্যা কী (`0`–`9`), এবং ১১টি পাংচুয়েশন কী (`\`, `[`, `]`, `;`, `'`, `,`, `.`, `/`, `` ` ``, `-`, `=`) যাচাইকৃত ম্যাপিং। `Shift+6` (পৃষ্ঠা ১১-এ অনুপস্থিত), অ-ইউনিকোড প্রাচীন চিহ্ন, এবং SutonnyMJ ANSI বাইনারি বাইট টেবিল সৎভাবে অযাচাইকৃত হিসেবে নথিভুক্ত।
+- `Engines/Bijoy52/Composer.{h,cpp}` — সম্পূর্ণ স্বাধীন Bijoy 52 টাইপিং নিয়ম: লিংক কী `g` (স্বরবর্ণ `আ..ঔ`, `॥`, ল-ফলা `g+Shift+V`, `×`, `÷`, `ৱ`, `ৰ`), প্রি-কার আগে টাইপ করার ক্রম (`d+j` → `কি`, `d+j+g+Shift+N` → `ক্ষি`), `ে+া` → `ো`, `ে+ৗ` → `ৌ`, `অ+া` → `আ`, র-ফলা (`z`), য-ফলা (`Shift+Z`), `র+য-ফলা` ZWJ (`র‍্যাব`), পোস্ট-কনসোন্যান্ট রেফ (`Shift+A`, পৃষ্ঠা ৯ ও ২৭), এবং ক্লাস্টার-সচেতন ব্যাকস্পেস।
+- `Engines/Bijoy52/EncodingConverter.{h,cpp}` — `IEncodingConverter` বাস্তবায়ন: টেবিল-ড্রিভেন `ConvertToUnicode`/`ConvertFromUnicode` (`LoadMappingTable` প্লাগ-ইন API), বিশুদ্ধ ইউনিকোড ভিজ্যুয়াল ↔ লজিক্যাল প্রি-কার রিঅর্ডারিং হেল্পার। PDF-এ SutonnyMJ CP1252 বাইনারি বাইট টেবিল না থাকায় কোনো কাল্পনিক বাইট ম্যাপিং তৈরি করা হয়নি; টেবিল ছাড়া বাংলা রূপান্তরে স্পষ্ট `StatusCode::Unsupported` ফেরত দেয়।
+- `Engines/Bijoy52/BijoyEngine.{h,cpp}` — স্বাধীন `IEngine` বাস্তবায়ন, নিজস্ব প্রাইভেট কম্পোজিশন বাফার, `CapsLock` সুরক্ষা, `Ctrl`/`Alt`/`AltGr`/`Meta` পাস-থ্রু, `ClassicAnsi` মোডে টেবিল না থাকলে খালি কমিট ও `Unsupported` স্ট্যাটাস।
+- `Tests/Bijoy52Tests/Bijoy52EngineTests.cpp` — কী ম্যাপিং, স্বরবর্ণ, প্রি-কার, যুক্তাক্ষর/ফলা/রেফ, এনকোডিং কনভার্টার রাউন্ড-ট্রিপ, এবং `ProvatFeri` থেকে সম্পূর্ণ স্বাধীনতা যাচাই।
+- `CMakeLists.txt`-এ `probhat_feri_engine_bijoy` (STATIC) এবং `bijoy52_engine_tests` (CTest) যুক্ত করা হয়েছে।
 
 ## অমীমাংসিত/বাকি কাজ (১২-ফেজ রোডম্যাপ)
 
 - [x] Phase 01 — Project Foundation
 - [x] Phase 02 — Main Controller
 - [x] Phase 03 — Windows IME Foundation
-- [ ] Phase 04 — PROBHAT FERI Engine (GitHub Actions-এ MSVC বিল্ড ও ৪টি CTest যাচাই বাকি)
-- [ ] Phase 05 — BIJOY 52 Engine (যাচাইকৃত বিজয় ৫২ স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রয়োজন)
+- [x] Phase 04 — PROBHAT FERI Engine
+- [ ] Phase 05 — BIJOY 52 Engine (GitHub Actions-এ MSVC বিল্ড ও ৫টি CTest যাচাই বাকি; ClassicAnsi-এর জন্য যাচাইকৃত SutonnyMJ বাইট টেবিল ঐচ্ছিকভাবে পরে লোডযোগ্য)
 - [ ] Phase 06 — ENGLISH Engine
-- [ ] Phase 07 — Engine Switching ও Hotkeys (`RegisterHotKey` / TSF ইন্টিগ্রেশন ও ইঞ্জিন ওয়্যারিং)
+- [ ] Phase 07 — Engine Switching ও Hotkeys (`RegisterHotKey` / TSF ইন্টিগ্রেশন ও ৩টি ইঞ্জিন ওয়্যারিং)
 - [ ] Phase 08 — Font Management (লাইসেন্স যাচাই, স্ক্যানার, সিলেক্টর, প্রিফারেন্স)
 - [ ] Phase 09 — Settings System
 - [ ] Phase 10 — User Interface
 - [ ] Phase 11 — Testing ও Optimization
 - [ ] Phase 12 — Installer ও Final Release (`PROBHAT-FERI-Setup.exe`, পরবর্তীতে `PROBHAT-FERI.msi`)
 
-## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 04)
+## তৈরি বা পরিবর্তিত ফাইলসমূহ (Phase 05)
 
-- তৈরি: `Engines/ProvatFeri/ProvatConfig.h`, `Engines/ProvatFeri/ProvatConfig.cpp`
-- তৈরি: `Engines/ProvatFeri/KeyMapping.h`, `Engines/ProvatFeri/KeyMapping.cpp`
-- তৈরি: `Engines/ProvatFeri/Composer.h`, `Engines/ProvatFeri/Composer.cpp`
-- তৈরি: `Engines/ProvatFeri/ProvatEngine.h`, `Engines/ProvatFeri/ProvatEngine.cpp`
-- তৈরি: `Tests/ProvatFeriTests/ProvatFeriEngineTests.cpp`
-- অপসারণ: `Engines/ProvatFeri/.gitkeep`, `Tests/ProvatFeriTests/.gitkeep`
-- আপডেট: `CMakeLists.txt`
-- আপডেট: `docs/PROJECT_STATUS.md`
+- তৈরি: `Engines/Bijoy52/BijoyConfig.h`, `Engines/Bijoy52/BijoyConfig.cpp`
+- তৈরি: `Engines/Bijoy52/KeyMapping.h`, `Engines/Bijoy52/KeyMapping.cpp`
+- তৈরি: `Engines/Bijoy52/Composer.h`, `Engines/Bijoy52/Composer.cpp`
+- তৈরি: `Engines/Bijoy52/EncodingConverter.h`, `Engines/Bijoy52/EncodingConverter.cpp`
+- তৈরি: `Engines/Bijoy52/BijoyEngine.h`, `Engines/Bijoy52/BijoyEngine.cpp`
+- তৈরি: `Tests/Bijoy52Tests/Bijoy52EngineTests.cpp`
+- অপসারণ: `Engines/Bijoy52/.gitkeep`, `Tests/Bijoy52Tests/.gitkeep`
+- আপডেট: `CMakeLists.txt`, `Configuration/EngineConfig.json`, `docs/PROJECT_STATUS.md`
 
 ## বিল্ড ও টেস্ট ফলাফল
 
-- **Phase 01, Phase 02 ও Phase 03 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
-- **Phase 04 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
+- **Phase 01–04 Windows GitHub Actions:** সফল (প্রজেক্ট মালিক নিশ্চিত করেছেন; VS 18 / MSVC 14.52 / Windows SDK 10.0.26100.0)।
+- **Phase 05 Linux `g++ 12.2.0` (`-std=c++20 -Wall -Wextra -Wpedantic -Werror`):**
   - `FoundationInterfaceTests`: পাস (`0 failures`)
   - `MainControllerTests`: পাস (`0 failures`)
   - `WindowsImeCoreTests`: পাস (`0 failures`)
   - `ProvatFeriEngineTests`: পাস (`0 failures`)
-- **Phase 04 Windows GitHub Actions (`MSVC` + `CTest`):** যাচাই বাকি।
+  - `Bijoy52EngineTests`: পাস (`0 failures`)
+- **Phase 05 Windows GitHub Actions (`MSVC` + `CTest`):** যাচাই বাকি।
 
 ## জ্ঞাত সীমাবদ্ধতা ও অনুপস্থিত নির্ভরতা
 
-1. এই কনটেইনারে Windows SDK ও MSVC নেই — Phase 04-এর প্রকৃত MSVC কম্পাইলেশন ও CTest যাচাই GitHub Actions (`windows-latest`) রানারে করতে হবে।
-2. Android সোর্স অনুযায়ী ৪টি অক্ষর কী (`KeyQ`, `KeyW`, `KeyP`, `KeyF`) এখনো পর্যালোচনাধীন (`verified = false`), এবং শিফটেড সংখ্যা সারি ও পাংচুয়েশন কী (`[ ] \ ' ; , . /`) আনম্যাপড।
-3. `VK_RETURN`, `VK_TAB` ও নেভিগেশন কীগুলো বর্তমানে কম্পোজিশন কমিট করে `consumed = true` ফেরত দেয়; বাস্তব অ্যাপ টেস্টের সময় (Phase 11) প্রয়োজন হলে পাস-থ্রু-উইথ-কমিট আচরণ রিফাইন করা হবে।
-4. Phase 05-এর আগে যাচাইকৃত **Bijoy 52** লেআউট স্পেসিফিকেশন ও অনুমোদিত এনকোডিং রেফারেন্স প্রয়োজন।
-5. Phase 07-এ তিনটি ইঞ্জিনকে `TextService`/`TSFIntegration`-এ সম্পূর্ণ সংযুক্ত করা হবে।
-6. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
+1. এই কনটেইনারে Windows SDK ও MSVC নেই — Phase 05-এর প্রকৃত MSVC কম্পাইলেশন ও CTest যাচাই GitHub Actions (`windows-latest`) রানারে করতে হবে।
+2. সংযুক্ত PDF-এ (`বিজয় নির্দেশিকা ২০২৫ সংস্করণ`) **SutonnyMJ CP1252 লিগ্যাসি ANSI বাইট-ম্যাপিং টেবিল** নেই। তাই কোনো কাল্পনিক বাইট ম্যাপিং যোগ করা হয়নি। ইউনিকোড মোড (`SutonnyOMJ` / `Noto Sans Bengali` / `Nikosh`) সম্পূর্ণ কার্যকর; `ClassicAnsi` মোড ব্যবহারের জন্য অনুমোদিত SutonnyMJ বাইট টেবিল (`LoadMappingTable`) পরে সরবরাহ করতে হবে।
+3. PDF পৃষ্ঠা ১১-এ সাধারণ `Shift+6` অনুপস্থিত (শুধু `g+Shift+6` = `ৠ` রয়েছে) — তাই `Shift+6` সৎভাবে আনম্যাপড রাখা হয়েছে।
+4. Phase 07-এ তিনটি ইঞ্জিনকে `TextService`/`TSFIntegration`-এ সম্পূর্ণ সংযুক্ত করা হবে।
+5. Phase 08-এর আগে প্রতিটি ফন্টের পুনর্বিতরণ লাইসেন্স যাচাই করতে হবে।
 
 ## পরবর্তী কাজের ধাপ
 
-GitHub Actions-এ Phase 04 (`probhat_feri_engine_provat` এবং ৪টি CTest স্যুট) সফল হলে **Phase 05 — BIJOY 52 Engine** শুরু করা হবে। Phase 05 শুরুর আগে যাচাইকৃত Bijoy 52 কী ম্যাপিং স্পেসিফিকেশন ও এনকোডিং রেফারেন্স প্রদান করা প্রয়োজন।
+GitHub Actions-এ Phase 05 (`probhat_feri_engine_bijoy` এবং ৫টি CTest স্যুট) সফল হলে **Phase 06 — ENGLISH Engine** শুরু করা হবে।

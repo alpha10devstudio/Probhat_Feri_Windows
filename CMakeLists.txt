@@ -142,8 +142,24 @@ target_link_libraries(probhat_feri_engine_provat PUBLIC
 )
 
 # ---------------------------------------------------------------------------
+# Phase 05: BIJOY 52 Engine (Engine 02 — independent from PROBHAT FERI)
+# ---------------------------------------------------------------------------
+add_library(probhat_feri_engine_bijoy STATIC
+    Engines/Bijoy52/BijoyConfig.cpp
+    Engines/Bijoy52/KeyMapping.cpp
+    Engines/Bijoy52/Composer.cpp
+    Engines/Bijoy52/EncodingConverter.cpp
+    Engines/Bijoy52/BijoyEngine.cpp
+)
+target_include_directories(probhat_feri_engine_bijoy PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/Engines/Bijoy52"
+)
+target_link_libraries(probhat_feri_engine_bijoy PUBLIC
+    probhat_feri_shared
+)
+
+# ---------------------------------------------------------------------------
 # Subsequent phase targets will be added incrementally here as implemented:
-#   Phase 05: Engines/Bijoy52/
 #   Phase 06: Engines/English/
 #   Phase 08: FontManager/
 #   Phase 09: Settings/
@@ -204,5 +220,19 @@ if(PROBHAT_FERI_BUILD_TESTS)
     add_test(
         NAME ProvatFeriEngineTests
         COMMAND provat_feri_engine_tests
+    )
+
+    add_executable(bijoy52_engine_tests
+        Tests/Bijoy52Tests/Bijoy52EngineTests.cpp
+    )
+    target_link_libraries(bijoy52_engine_tests PRIVATE
+        probhat_feri_engine_bijoy
+        probhat_feri_engine_provat
+        probhat_feri_main_controller
+    )
+
+    add_test(
+        NAME Bijoy52EngineTests
+        COMMAND bijoy52_engine_tests
     )
 endif()
